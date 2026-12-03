@@ -219,6 +219,26 @@
         <span class="hint">至少留一个；乘法的数字会自动缩小</span>
       </div>
       <div class="row">
+        <label>作答方式</label>
+        <select data-f="verify.answerMode">
+          <option value="text">打字回复结果（算式）</option>
+          <option value="choice">点按钮选字符（更接近验证码）</option>
+        </select>
+        <span class="hint">点选模式把字符做成按钮，点一下即判定</span>
+      </div>
+      <div class="row">
+        <label>选项个数</label>
+        <input type="number" data-f="verify.choiceCount" min="4" max="12" style="width:80px" />
+        <span class="hint">4~12 个，一行 3 个</span>
+      </div>
+      <div class="row">
+        <label>字符类型</label>
+        <label class="check"><input type="checkbox" data-f="verify.choiceSets" data-list="lower" />小写字母</label>
+        <label class="check"><input type="checkbox" data-f="verify.choiceSets" data-list="upper" />大写字母</label>
+        <label class="check"><input type="checkbox" data-f="verify.choiceSets" data-list="digit" />数字</label>
+        <label class="check"><input type="checkbox" data-f="verify.choiceSets" data-list="cn" />汉字</label>
+      </div>
+      <div class="row">
         <label>要求随机码</label>
         <label class="switch"><input type="checkbox" data-f="verify.requireCode" /><i></i></label>
         <span class="hint">开启后题目里多一行随机码（如 K7QM2X），答码也算通过，拦掉「发固定一句话混过去」</span>
@@ -239,6 +259,11 @@
         <label>提示文案</label>
         <span class="hint">{time} 超时秒数、{a} {op} {b} 算式、{remain} 剩余次数、{user} 昵称</span>
         <textarea data-f="verify.prompt" placeholder="欢迎！"></textarea>
+      </div>
+      <div class="row">
+        <label>点选提示文案</label>
+        <span class="hint">{answer} 目标字符、{title} 完整题目、{time} 超时秒数</span>
+        <textarea data-f="verify.choicePrompt"></textarea>
       </div>
       <div class="row">
         <label>答错文案</label>
