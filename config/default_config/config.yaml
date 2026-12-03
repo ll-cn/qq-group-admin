@@ -92,6 +92,51 @@ leave:
   enabled: false
   text: "{user} 退出了群聊"
 
+# 进群验证（默认关闭）。打开后新人入群要在限定时间内答对算式，否则移出
+# 全局 enabled 是默认值，openGroups 里的群无视它一律开启；单个群也可用「#开启验证」「#关闭验证」单独切换
+verify:
+  # 全局默认开启
+  enabled: false
+  # 强制开启验证的群（填群 openid），在这里的群不受上面的 enabled 影响
+  openGroups: []
+  # 答案匹配方式：exact 精确匹配 / fuzzy 模糊匹配（消息里包含答案即可）
+  mode: "exact"
+  # 最多允许答错几次（用完就移出）
+  times: 5
+  # 验证超时时间（秒），超时移出；平台撤回窗口只有 2 分钟，建议 60~600
+  timeout: 300
+  # 剩余多少秒时提醒一次（0 = 不提醒；要小于超时时长才生效）
+  remindSeconds: 60
+  # 随机算式的数字范围（减法的两个数会自动调成大的在前，结果不为负）
+  min: 10
+  max: 100
+  # 允许出现的运算符：+ 加、- 减、* 乘（可以只留一个）
+  operators:
+    - "+"
+    - "-"
+  # 是否还要求回到随机码。开着时题目里会多一行随机码，答码也算通过，拦掉「发固定一句话混过去」
+  requireCode: false
+  # 收到进群事件后延迟多少秒再发验证（保证提示排在其他欢迎消息下面）
+  delaySeconds: 3
+  # 验证期间是否禁言该成员（需要机器人是管理员；答对不自动解禁，超时会移出）
+  muteDuring: false
+  # 群主和管理员进群时跳过验证
+  blockAdmins: true
+  # ============ 文案（可改，{变量} 会被替换）============
+  # 可用变量：
+  #   {user}    成员昵称      {group}  群标识
+  #   {time}    超时秒数      {left}   剩余秒数
+  #   {remain}  剩余答题次数
+  #   {a} {op} {b}  算式（op 是 + - *）
+  #   {code}    随机码（requireCode 为 true 时可用）
+  # 换行用 \n
+  prompt: "欢迎 {user} 加入本群。\n为了确认你是真人，请在 {time} 秒内发送下面这道题的结果：\n\n{a} {op} {b} = ?"
+  failText: "答案不对，再试试。\n还剩 {remain} 次机会，题目是 {a} {op} {b} = ?"
+  successText: "验证通过，欢迎 {user} 加入本群。"
+  timeoutText: "还没收到你的答案，先把位置腾出来，请重新申请入群。"
+  failKickText: "连续答错，已移出群聊，请重新申请入群。"
+  remindText: "还有 {left} 秒，题目是 {a} {op} {b} = ?"
+
 # 网页面板的访问口令（留空则不校验）。面板地址：/apps/qq-group-admin/
 web:
   token: ""

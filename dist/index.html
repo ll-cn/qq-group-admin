@@ -29,10 +29,12 @@
   .row { display: flex; align-items: center; gap: 12px; margin: 10px 0; flex-wrap: wrap; }
   .row label:not(.switch) { min-width: 170px; }
   .hint { color: var(--muted); font-size: 12px; flex: 1; min-width: 200px; }
-  input[type="text"], input[type="number"], textarea, input[type="password"] {
+  input[type="text"], input[type="number"], textarea, input[type="password"], select {
     border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font-size: 13px;
     font-family: inherit; background: #fff; color: var(--text);
   }
+  select { min-width: 240px; }
+  .check { display: inline-flex; align-items: center; gap: 5px; min-width: auto !important; font-size: 13px; }
   input[type="number"] { width: 110px; }
   input[type="text"], input[type="password"] { width: 300px; }
   textarea { width: 100%; min-height: 88px; resize: vertical; line-height: 1.7; }
@@ -178,6 +180,89 @@
     </div>
 
     <div class="card">
+      <h2>进群验证</h2>
+      <p class="desc">新人入群后要在限定时间内答对算式，否则移出。默认关闭；也可以单群开启「#开启验证」</p>
+      <div class="row">
+        <label>全局默认开启</label>
+        <label class="switch"><input type="checkbox" data-f="verify.enabled" /><i></i></label>
+        <span class="hint">对没单独设置过的群生效；已单独设置的群不受影响</span>
+      </div>
+      <div class="row">
+        <label>答案匹配方式</label>
+        <select data-f="verify.mode">
+          <option value="exact">精确匹配（整条消息等于答案）</option>
+          <option value="fuzzy">模糊匹配（消息里包含答案即可）</option>
+        </select>
+        <span class="hint">群里其它人发言不干扰，只有被验证的人答才算</span>
+      </div>
+      <div class="row">
+        <label>参数</label>
+        <div class="num-group">
+          <span class="num-item"><input type="number" data-f="verify.times" min="1" style="width:70px" /><span>次答错</span></span>
+          <span class="num-item"><input type="number" data-f="verify.timeout" min="30" style="width:90px" /><span>秒超时</span></span>
+          <span class="num-item"><input type="number" data-f="verify.remindSeconds" min="0" style="width:90px" /><span>秒前提醒</span></span>
+        </div>
+      </div>
+      <div class="row">
+        <label>算式范围</label>
+        <div class="num-group">
+          <span class="num-item"><input type="number" data-f="verify.min" min="1" style="width:80px" /><span>~</span></span>
+          <span class="num-item"><input type="number" data-f="verify.max" min="2" style="width:80px" /></span>
+          <span class="num-item"><input type="number" data-f="verify.delaySeconds" min="0" style="width:70px" /><span>秒后发送</span></span>
+        </div>
+      </div>
+      <div class="row">
+        <label>运算符</label>
+        <label class="check"><input type="checkbox" data-f="verify.operators" data-list="+" />加 +</label>
+        <label class="check"><input type="checkbox" data-f="verify.operators" data-list="-" />减 -</label>
+        <label class="check"><input type="checkbox" data-f="verify.operators" data-list="*" />乘 *</label>
+        <span class="hint">至少留一个；乘法的数字会自动缩小</span>
+      </div>
+      <div class="row">
+        <label>要求随机码</label>
+        <label class="switch"><input type="checkbox" data-f="verify.requireCode" /><i></i></label>
+        <span class="hint">开启后题目里多一行随机码（如 K7QM2X），答码也算通过，拦掉「发固定一句话混过去」</span>
+      </div>
+      <div class="row">
+        <label>验证期间禁言</label>
+        <label class="switch"><input type="checkbox" data-f="verify.muteDuring" /><i></i></label>
+        <label style="min-width:auto;margin-left:18px">群管理跳过</label>
+        <label class="switch"><input type="checkbox" data-f="verify.blockAdmins" /><i></i></label>
+        <span class="hint">禁言需要机器人是管理员；群主/管理员进群默认不验证</span>
+      </div>
+      <div class="row">
+        <label>单独开启的群</label>
+        <span class="hint">填群 openid，一行一个。这里的群无视上面的「全局默认开启」，一律验证</span>
+        <textarea data-f="verify.openGroups" placeholder="一行一个群 openid" style="min-height:64px"></textarea>
+      </div>
+      <div class="row">
+        <label>提示文案</label>
+        <span class="hint">{time} 超时秒数、{a} {op} {b} 算式、{remain} 剩余次数、{user} 昵称</span>
+        <textarea data-f="verify.prompt" placeholder="欢迎！"></textarea>
+      </div>
+      <div class="row">
+        <label>答错文案</label>
+        <textarea data-f="verify.failText" style="min-height:60px"></textarea>
+      </div>
+      <div class="row">
+        <label>通过文案</label>
+        <input type="text" data-f="verify.successText" style="width:100%" />
+      </div>
+      <div class="row">
+        <label>超时文案</label>
+        <input type="text" data-f="verify.timeoutText" style="width:100%" />
+      </div>
+      <div class="row">
+        <label>答错用完文案</label>
+        <input type="text" data-f="verify.failKickText" style="width:100%" />
+      </div>
+      <div class="row">
+        <label>最后提醒文案</label>
+        <input type="text" data-f="verify.remindText" style="width:100%" />
+      </div>
+    </div>
+
+    <div class="card">
       <h2>网页面板</h2>
       <div class="row">
         <label>访问口令</label><input type="text" data-f="web.token" placeholder="留空 = 不校验" />
@@ -185,7 +270,7 @@
       </div>
       <div class="row">
         <label>expose 写接口</label>
-        <span class="switch"><input type="checkbox" data-f="expose.writes" /><i></i></span>
+        <label class="switch"><input type="checkbox" data-f="expose.writes" /><i></i></label>
         <span class="hint">默认开启：其它插件或 AI 可以直接调用禁言/踢人等写操作。不想给这个权限就关掉（读接口不受影响）</span>
       </div>
     </div>
@@ -228,18 +313,35 @@
       const keys = el.dataset.f.split('.')
       let v = config
       for (const k of keys) v = v?.[k]
-      if (el.type === 'checkbox') el.checked = v !== false
-      else el.value = v === undefined || v === null ? '' : Array.isArray(v) ? v.join('\n') : String(v)
+      if (el.dataset.list) {
+        el.checked = Array.isArray(v) && v.includes(el.dataset.list)
+      } else if (el.type === 'checkbox') {
+        el.checked = v !== false
+      } else {
+        el.value = v === undefined || v === null ? '' : Array.isArray(v) ? v.join('\n') : String(v)
+      }
     }
   }
 
   function collect() {
     const body = {}
+    const lists = {}
     for (const el of fields) {
       const keys = el.dataset.f.split('.')
+      if (el.dataset.list) {
+        lists[el.dataset.f] = lists[el.dataset.f] || []
+        if (el.checked) lists[el.dataset.f].push(el.dataset.list)
+        continue
+      }
       let cur = body
       for (let i = 0; i < keys.length - 1; i += 1) cur = cur[keys[i]] ??= {}
       cur[keys[keys.length - 1]] = el.type === 'checkbox' ? el.checked : el.value
+    }
+    for (const [path, list] of Object.entries(lists)) {
+      const keys = path.split('.')
+      let cur = body
+      for (let i = 0; i < keys.length - 1; i += 1) cur = cur[keys[i]] ??= {}
+      cur[keys[keys.length - 1]] = list
     }
     return body
   }
@@ -272,7 +374,7 @@
     }
     $('#panel').style.display = 'block'
     $('#ver').textContent = `v${data.version} · ${data.plugin}`
-    $('#stat').innerHTML = `已配置群 <b>${data.groups}</b> 个 · 已记昵称 <b>${data.nicknames}</b> 条`
+    $('#stat').innerHTML = `已配置群 <b>${data.groups}</b> 个 · 已记昵称 <b>${data.nicknames}</b> 条 · 验证中 <b>${data.verifying ?? 0}</b> 人`
     const cfg = await api('./api/config')
     if (cfg.code === 200) fill(cfg.data.config)
     else setMsg(false, `配置读取失败：${cfg.message}`)
