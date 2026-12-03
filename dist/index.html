@@ -181,55 +181,28 @@
 
     <div class="card">
       <h2>进群验证</h2>
-      <p class="desc">新人入群后要在限定时间内答对算式，否则移出。默认关闭；也可以单群开启「#开启验证」</p>
+      <p class="desc">新人入群后要在限定时间内点出指定字符，否则移出。默认关闭；也可以单群开启「#开启验证」</p>
       <div class="row">
         <label>全局默认开启</label>
         <label class="switch"><input type="checkbox" data-f="verify.enabled" /><i></i></label>
         <span class="hint">对没单独设置过的群生效；已单独设置的群不受影响</span>
       </div>
       <div class="row">
-        <label>答案匹配方式</label>
-        <select data-f="verify.mode">
-          <option value="exact">精确匹配（整条消息等于答案）</option>
-          <option value="fuzzy">模糊匹配（消息里包含答案即可）</option>
-        </select>
-        <span class="hint">群里其它人发言不干扰，只有被验证的人答才算</span>
-      </div>
-      <div class="row">
         <label>参数</label>
         <div class="num-group">
-          <span class="num-item"><input type="number" data-f="verify.times" min="1" style="width:70px" /><span>次答错</span></span>
+          <span class="num-item"><input type="number" data-f="verify.times" min="1" style="width:70px" /><span>次点错</span></span>
           <span class="num-item"><input type="number" data-f="verify.timeout" min="30" style="width:90px" /><span>秒超时</span></span>
           <span class="num-item"><input type="number" data-f="verify.remindSeconds" min="0" style="width:90px" /><span>秒前提醒</span></span>
-        </div>
-      </div>
-      <div class="row">
-        <label>算式范围</label>
-        <div class="num-group">
-          <span class="num-item"><input type="number" data-f="verify.min" min="1" style="width:80px" /><span>~</span></span>
-          <span class="num-item"><input type="number" data-f="verify.max" min="2" style="width:80px" /></span>
           <span class="num-item"><input type="number" data-f="verify.delaySeconds" min="0" style="width:70px" /><span>秒后发送</span></span>
         </div>
       </div>
       <div class="row">
-        <label>运算符</label>
-        <label class="check"><input type="checkbox" data-f="verify.operators" data-list="+" />加 +</label>
-        <label class="check"><input type="checkbox" data-f="verify.operators" data-list="-" />减 -</label>
-        <label class="check"><input type="checkbox" data-f="verify.operators" data-list="*" />乘 *</label>
-        <span class="hint">至少留一个；乘法的数字会自动缩小</span>
-      </div>
-      <div class="row">
-        <label>作答方式</label>
-        <select data-f="verify.answerMode">
-          <option value="text">打字回复结果（算式）</option>
-          <option value="choice">点按钮选字符（更接近验证码）</option>
-        </select>
-        <span class="hint">点选模式把字符做成按钮，点一下即判定</span>
-      </div>
-      <div class="row">
-        <label>选项个数</label>
-        <input type="number" data-f="verify.choiceCount" min="4" max="12" style="width:80px" />
-        <span class="hint">4~12 个，一行 3 个</span>
+        <label>按钮与目标</label>
+        <div class="num-group">
+          <span class="num-item"><input type="number" data-f="verify.choiceCount" min="4" max="12" style="width:80px" /><span>个按钮</span></span>
+          <span class="num-item"><input type="number" data-f="verify.choiceTargets" min="1" max="3" style="width:70px" /><span>个要点出</span></span>
+        </div>
+        <span class="hint">一行 3 个；建议点出 2~3 个，太少容易被随便点中</span>
       </div>
       <div class="row">
         <label>字符类型</label>
@@ -237,11 +210,7 @@
         <label class="check"><input type="checkbox" data-f="verify.choiceSets" data-list="upper" />大写字母</label>
         <label class="check"><input type="checkbox" data-f="verify.choiceSets" data-list="digit" />数字</label>
         <label class="check"><input type="checkbox" data-f="verify.choiceSets" data-list="cn" />汉字</label>
-      </div>
-      <div class="row">
-        <label>要求随机码</label>
-        <label class="switch"><input type="checkbox" data-f="verify.requireCode" /><i></i></label>
-        <span class="hint">开启后题目里多一行随机码（如 K7QM2X），答码也算通过，拦掉「发固定一句话混过去」</span>
+        <span class="hint">每道题只从其中一种里取，不会字母汉字混排</span>
       </div>
       <div class="row">
         <label>验证期间禁言</label>
@@ -257,17 +226,8 @@
       </div>
       <div class="row">
         <label>提示文案</label>
-        <span class="hint">{time} 超时秒数、{a} {op} {b} 算式、{remain} 剩余次数、{user} 昵称</span>
-        <textarea data-f="verify.prompt" placeholder="欢迎！"></textarea>
-      </div>
-      <div class="row">
-        <label>点选提示文案</label>
-        <span class="hint">{answer} 目标字符、{title} 完整题目、{time} 超时秒数</span>
+        <span class="hint">{answer} 要点的字符、{title} 完整题目、{time} 超时秒数、{user} 昵称</span>
         <textarea data-f="verify.choicePrompt"></textarea>
-      </div>
-      <div class="row">
-        <label>答错文案</label>
-        <textarea data-f="verify.failText" style="min-height:60px"></textarea>
       </div>
       <div class="row">
         <label>通过文案</label>
@@ -278,7 +238,7 @@
         <input type="text" data-f="verify.timeoutText" style="width:100%" />
       </div>
       <div class="row">
-        <label>答错用完文案</label>
+        <label>点错用完文案</label>
         <input type="text" data-f="verify.failKickText" style="width:100%" />
       </div>
       <div class="row">

@@ -99,28 +99,17 @@ verify:
   enabled: false
   # 强制开启验证的群（填群 openid），在这里的群不受上面的 enabled 影响
   openGroups: []
-  # 答案匹配方式：exact 精确匹配 / fuzzy 模糊匹配（消息里包含答案即可）
-  mode: "exact"
-  # 最多允许答错几次（用完就移出）
+  # 点错几次就移出
   times: 5
-  # 验证超时时间（秒），超时移出；平台撤回窗口只有 2 分钟，建议 60~600
+  # 验证超时时间（秒），超时移出
   timeout: 300
   # 剩余多少秒时提醒一次（0 = 不提醒；要小于超时时长才生效）
   remindSeconds: 60
-  # 随机算式的数字范围（减法的两个数会自动调成大的在前，结果不为负）
-  min: 10
-  max: 100
-  # 允许出现的运算符：+ 加、- 减、* 乘（可以只留一个）
-  operators:
-    - "+"
-    - "-"
-  # 是否还要求回到随机码。开着时题目里会多一行随机码，答码也算通过，拦掉「发固定一句话混过去」
-  requireCode: false
-  # 作答方式：text 打字回复结果 / choice 点按钮选字符（按钮只用文字和符号，不用表情）
-  answerMode: "text"
-  # 点选模式给几个按钮（4~12），一行 3 个
+  # 按钮数量（4~12），一行 3 个
   choiceCount: 9
-  # 点选模式的字符池：lower 小写字母 / upper 大写字母 / digit 数字 / cn 汉字
+  # 需要点出几个字符（1~3），建议 2 起
+  choiceTargets: 2
+  # 字符池：lower 小写字母 / upper 大写字母 / digit 数字 / cn 汉字（每道题只从其中一种取）
   choiceSets:
     - "lower"
     - "upper"
@@ -128,7 +117,7 @@ verify:
     - "cn"
   # 收到进群事件后延迟多少秒再发验证（保证提示排在其他欢迎消息下面）
   delaySeconds: 3
-  # 验证期间是否禁言该成员（需要机器人是管理员；答对不自动解禁，超时会移出）
+  # 验证期间是否禁言该成员（需要机器人是管理员；通过不自动解禁，超时会移出）
   muteDuring: false
   # 群主和管理员进群时跳过验证
   blockAdmins: true
@@ -136,18 +125,15 @@ verify:
   # 可用变量：
   #   {user}    成员昵称      {group}  群标识
   #   {time}    超时秒数      {left}   剩余秒数
-  #   {remain}  剩余答题次数
-  #   {a} {op} {b}  算式（op 是 + - *）
-  #   {code}    随机码（requireCode 为 true 时可用）
+  #   {answer}  要点的字符（多个用、连接）
+  #   {title}   完整题目，如「请依次点出「河」「月」」
+  #   {progress} 已点数量    {total}  需点总数
   # 换行用 \n
-  prompt: "欢迎 {user} 加入本群。\n为了确认你是真人，请在 {time} 秒内发送下面这道题的结果：\n\n{a} {op} {b} = ?"
-  # 点选模式的提示文案（answerMode 为 choice 时用它；{answer} 是目标字符，{title} 是完整题目）
-  choicePrompt: "欢迎 {user} 加入本群！\n为了确认你不是机器人，请在「{time}」内点击：{answer}，然后点击确认。\n\n{title}"
-  failText: "答案不对，再试试。\n还剩 {remain} 次机会，题目是 {a} {op} {b} = ?"
+  choicePrompt: "欢迎 {user} 加入本群！\n为了确认你不是机器人，请在「{time}」内依次点出：{answer}。\n\n{title}"
   successText: "验证通过，欢迎 {user} 加入本群，可以发 /帮助 查看机器人功能"
-  timeoutText: "还没收到你的答案，先把位置腾出来，请重新申请入群。"
-  failKickText: "连续答错，已移出群聊，请重新申请入群。"
-  remindText: "还有 {left} 秒，题目是 {a} {op} {b} = ?"
+  timeoutText: "还没点完验证字符，先把位置腾出来，请重新申请入群。"
+  failKickText: "连续点错，已移出群聊，请重新申请入群。"
+  remindText: "还有 {left} 秒，请依次点出：{answer}"
 
 # 网页面板的访问口令（留空则不校验）。面板地址：/apps/qq-group-admin/
 web:
