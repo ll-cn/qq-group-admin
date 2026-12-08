@@ -146,9 +146,12 @@
         <span class="hint">按钮可直达「通过 / 拒绝」；没 markdown 权限会自动退回纯文本</span>
       </div>
       <div class="row">
-        <label>自动撤回</label>
-        <input type="number" data-f="joinRequest.autoRecallSeconds" min="0" max="3600" step="5" style="max-width:110px" />
-        <span class="hint">秒。通知卡片这么久没人处理就自动撤回（0 = 不撤回）；审批后卡片也会立刻撤回</span>
+        <label>谁能审批</label>
+        <select data-f="joinRequest.approval">
+          <option value="admin">群主 + 管理员 + 机器人主人</option>
+          <option value="owner">仅群主 + 机器人主人</option>
+        </select>
+        <span class="hint">同时作用于按钮和「#同意 / #拒绝」指令；其他人点了会被拒绝</span>
       </div>
       <div class="row">
         <label>通知文案</label>
