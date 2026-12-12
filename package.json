@@ -1,6 +1,6 @@
 {
   "name": "qq-group-admin",
-  "version": "1.13.7",
+  "version": "1.13.8",
   "description": "QQ 官方机器人群管：禁言 / 全员禁言 / 踢人 / 黑名单 / 自动群管",
   "type": "module",
   "main": "lib/index.js",
@@ -15,7 +15,9 @@
     "lib",
     "dist",
     "config/default_config",
-    "README.md"
+    "README.md",
+    "LICENSE",
+    ".gitignore"
   ],
   "keywords": [
     "alemonjs",
