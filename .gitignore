@@ -5,3 +5,7 @@ logs/
 .DS_Store
 config/config.yaml
 alemon.config.yaml
+
+/lib/
+/dist/
+/artifacts/

@@ -1,0 +1,62 @@
+  :root {
+    --bg: #f5f7fb; --card: #ffffff; --line: #e5eaf3;
+    --text: #2a3550; --muted: #7c86a2; --brand: #3b82f6;
+    --ok: #16a34a; --err: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px 16px 60px; background: var(--bg); color: var(--text);
+    font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; font-size: 14px;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+  h1 { font-size: 20px; margin: 0; }
+  .ver { color: var(--muted); font-size: 12px; }
+  .sub { color: var(--muted); font-size: 12px; margin-bottom: 18px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 16px 18px; margin-bottom: 14px;
+  }
+  .card h2 { font-size: 15px; margin: 0 0 4px; }
+  .card .desc { color: var(--muted); font-size: 12px; margin: 0 0 12px; }
+  .row { display: flex; align-items: center; gap: 12px; margin: 10px 0; flex-wrap: wrap; }
+  .row label:not(.switch) { min-width: 170px; }
+  .hint { color: var(--muted); font-size: 12px; flex: 1; min-width: 200px; }
+  input[type="text"], input[type="number"], textarea, input[type="password"], select {
+    border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font-size: 13px;
+    font-family: inherit; background: #fff; color: var(--text);
+  }
+  select { min-width: 240px; }
+  .check { display: inline-flex; align-items: center; gap: 5px; min-width: auto !important; font-size: 13px; }
+  input[type="number"] { width: 110px; }
+  input[type="text"], input[type="password"] { width: 300px; }
+  textarea { width: 100%; min-height: 88px; resize: vertical; line-height: 1.7; }
+  .num-group { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .num-item { display: flex; align-items: center; gap: 6px; }
+  .num-item span { color: var(--muted); font-size: 12px; }
+  .switch { position: relative; display: inline-block; width: 40px; height: 22px; flex: 0 0 auto; cursor: pointer; }
+  .switch input { display: none; }
+  .switch i {
+    position: absolute; inset: 0; background: #cbd5e1; border-radius: 11px; transition: .2s; cursor: pointer;
+  }
+  .switch i::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px;
+    background: #fff; border-radius: 50%; transition: .2s;
+  }
+  .switch input:checked + i { background: var(--brand); }
+  .switch input:checked + i::after { left: 20px; }
+  .actions { position: sticky; bottom: 0; padding: 12px 0; }
+  .actions button {
+    background: var(--brand); color: #fff; border: none; border-radius: 9px;
+    padding: 10px 26px; font-size: 14px; cursor: pointer;
+  }
+  .actions button:disabled { opacity: .6; cursor: default; }
+  #msg { margin-left: 12px; font-size: 13px; }
+  #msg.ok { color: var(--ok); } #msg.err { color: var(--err); }
+  #tokenBox {
+    display: none; background: #fff7ed; border: 1px solid #fdba74; border-radius: 12px;
+    padding: 16px 18px; margin-bottom: 14px;
+  }
+  .stat { display: flex; gap: 18px; flex-wrap: wrap; }
+  .stat span { color: var(--muted); font-size: 12px; }
+  .stat b { color: var(--text); font-weight: 600; }
