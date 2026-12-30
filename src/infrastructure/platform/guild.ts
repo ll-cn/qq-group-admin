@@ -33,7 +33,8 @@ export async function setAllMute(guildId, enable) {
   const res = await members(guildId, true);
   if (res.failed) return { ok: false, reason: `拉不到群成员列表：${res.reason}` };
   const [member] = useMember();
-  const targets = res.items.filter(item => !item.IsBot && String(item.UserId));
+  const targets = res.items.filter(item => !item.IsBot && item.UserId);
+  if (!targets.length) return { ok: false, reason: '当前没有可处理的成员' };
   for (let index = 0; index < targets.length; index += 20) {
     const chunk = targets.slice(index, index + 20);
     const result = await member.muteMany({
@@ -43,7 +44,12 @@ export async function setAllMute(guildId, enable) {
         expiresAt: enable ? new Date(Date.now() + 30 * 86400 * 1000).toISOString() : ''
       }))
     });
-    if (!isOk(result)) return { ok: false, reason: describe(result) };
+    if (!isOk(result))
+      return {
+        ok: false,
+        reason: `已提交 ${index} 人，本批 ${chunk.length} 人未确认生效，剩余 ${targets.length - index - chunk.length} 人未提交。
+${describe(result)}`
+      };
   }
   return { ok: true, count: targets.length };
 }

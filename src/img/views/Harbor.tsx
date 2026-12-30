@@ -25,6 +25,19 @@ const paths = {
   word: 'M3 3H21V17H10L4 21V17H3ZM7 8H17M7 12H13'
 };
 export const topics: Record<string, [keyof typeof paths, keyof typeof tones, string]> = {
+  成员身份: ['people', 'sea', '成员资料'],
+  我的标识: ['people', 'jade', '个人资料'],
+  成员禁言: ['mute', 'dawn', '发言管理'],
+  解除禁言: ['check', 'jade', '发言管理'],
+  全员禁言: ['mute', 'dawn', '群聊限制'],
+  全员解禁: ['check', 'jade', '群聊限制'],
+  移出成员: ['ban', 'dawn', '成员管理'],
+  拉黑成员: ['ban', 'dusk', '访问限制'],
+  解除拉黑: ['check', 'sea', '访问限制'],
+  审批结果: ['mail', 'sea', '申请审核'],
+  自动审批: ['rules', 'jade', '申请策略'],
+  验证放行: ['check', 'jade', '身份核验'],
+  清理报告: ['people', 'night', '成员管理'],
   群管帮助: ['guide', 'sea', '指令手册'],
   群管面板: ['panel', 'night', '管理工具'],
   群成员: ['people', 'sea', '成员名册'],

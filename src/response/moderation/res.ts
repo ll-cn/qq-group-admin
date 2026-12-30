@@ -1,5 +1,8 @@
 import { sendList } from '@src/response/cards/send';
-import { panel, members, home } from '@src/response/cards/keyboard';
+import { report } from '@src/response/cards/report';
+import { bound } from '@src/response/cards/actions';
+import { lookupAvatar, lookupName } from '@src/infrastructure/storage/nickname';
+import { panel, members, home, muted, command } from '@src/response/cards/keyboard';
 import { getConfig } from '@src/app/config';
 import { moderateBatch } from '@src/features/moderation/actions';
 import { botRole, muteState, setAllMute } from '@src/infrastructure/platform/guild';
@@ -11,7 +14,7 @@ import { formatDuration } from '@src/shared/util';
 /** 禁言 / 解禁 */
 export async function punish(unban: boolean) {
   if (!(await requireAdmin())) return;
-  const config = getConfig();
+
   const rawArgs = readArgs();
   const duration = unban ? { seconds: 0, rest: rawArgs } : pickDuration(rawArgs);
   const gid = guildId();
@@ -24,27 +27,66 @@ export async function punish(unban: boolean) {
     return reply('我在这个群里还不是管理员，禁言会被官方接口直接拒。请先把我设成群管理员。');
   }
 
-  const { done, failed } = await moderateBatch(gid, targets, unban ? { kind: 'unmute' } : { kind: 'mute', seconds: duration.seconds });
-  await reply(await buildReport({ unban, seconds: duration.seconds, done, failed, verify: config.verifyAfterMute }));
+  return muteTargets(targets, unban, duration.seconds);
 }
-
-/** 处置结果 + 生效校验 */
-async function buildReport({ unban, seconds, done, failed, verify }) {
-  const lines = [];
-  if (done.length) lines.push(`${unban ? '已解除禁言' : `已禁言 ${formatDuration(seconds)}`}：${done.map(item => item.name).join('、')}`);
-  if (failed.length) lines.push(`失败：${failed.map(item => `${item.name}（${item.reason}）`).join('；')}`);
-  if (!done.length || !verify) return lines.join('\n') || '没有可处理的对象';
-
-  const state = await muteState();
-  if (!state.ok) {
-    lines.push(`生效校验没做成：${state.reason}`);
-    return lines.join('\n');
+type Targets = { userId: string; name: string }[];
+function subject(targets: Targets) {
+  const { userId, name } = targets[0];
+  return targets.length > 1
+    ? { name: '批量处理 · ' + targets.length + ' 人' }
+    : { name: lookupName(guildId(), userId) || name, avatar: lookupAvatar(guildId(), userId) };
+}
+function errorsOf(failed: { name: string; reason: string }[]) {
+  return failed.map(x => '失败：' + x.name + '（' + x.reason + '）');
+}
+async function muteTargets(targets: Targets, unban: boolean, seconds: number) {
+  const gid = guildId();
+  targets = targets.map(t => ({ ...t, name: lookupName(gid, t.userId) || t.name }));
+  const { done, failed } = await moderateBatch(gid, targets, unban ? { kind: 'unmute' } : { kind: 'mute', seconds });
+  const lines = errorsOf(failed);
+  if (!done.length) return reply(lines.join('\n') || '没有可处理的对象');
+  if (!unban) lines.unshift('禁言时长：' + formatDuration(seconds));
+  let verified = 0;
+  let checked = false;
+  if (getConfig().verifyAfterMute) {
+    const state = await muteState();
+    if (!state.ok) lines.push('校验不可用：' + state.reason);
+    else {
+      checked = true;
+      const active = new Map((state.members ?? []).map(x => [x.userId, x]));
+      for (const item of done) {
+        const match = active.get(item.userId);
+        if (Boolean(match) === unban) {
+          lines.push('状态未变：' + item.name + '（可能是群主或管理员）');
+          continue;
+        }
+        verified++;
+        if (targets.length > 1) lines.push('已生效：' + item.name);
+        else if (match?.expiresAt) lines.push('解除时间：' + new Date(match.expiresAt).toLocaleString('zh-CN', { hour12: false }));
+      }
+    }
   }
-  const muted = new Set((state.members ?? []).map(item => item.userId));
-  const wrong = done.filter(item => (unban ? muted.has(item.userId) : !muted.has(item.userId)));
-  if (!wrong.length) lines.push('生效校验：确认生效');
-  else lines.push(`生效校验：${wrong.map(item => item.name).join('、')} 状态没变，对方可能是管理员或群主（官方不允许处置）`);
-  return lines.join('\n');
+  if (targets.length > 1 && !checked) lines.push('已提交：' + done.map(x => x.name).join('、'));
+  const buttons = [muted, panel];
+  if (!unban && targets.length === 1) buttons.unshift(bound('解禁', () => muteTargets(done, true, 0)));
+  return report(
+    {
+      title: unban ? '解除禁言' : '成员禁言',
+      accent: unban ? 'green' : 'orange',
+      subtitle: verified === targets.length ? '生效校验：确认生效' : '请求已提交 · 请核对生效状态',
+      ...subject(targets),
+      lines,
+      counts:
+        targets.length > 1
+          ? [
+              ['已提交', done.length],
+              ['已确认', verified],
+              ['失败', failed.length]
+            ]
+          : undefined
+    },
+    [buttons]
+  );
 }
 
 /** 禁言状态 */
@@ -74,7 +116,16 @@ export async function allMute(enable) {
   if (!(await requireAdmin())) return;
   const res = await setAllMute(guildId(), enable);
   if (!res.ok) return reply(`设置失败：${res.reason}`);
-  await reply(enable ? '已开启全员禁言。' : '已解除全员禁言。');
+  return report(
+    {
+      title: enable ? '全员禁言' : '全员解禁',
+      subtitle: '全群批量操作',
+      accent: enable ? 'red' : 'green',
+      name: '已提交 ' + res.count + ' 位成员',
+      lines: [enable ? '限制时长：30 天' : '操作：解除发言限制', '范围：本次获取的非机器人成员']
+    },
+    [[command(enable ? '全员解禁' : '全员禁言', enable ? '/群管解除全员禁言' : '/群管全员禁言', true), muted], [panel]]
+  );
 }
 
 /** 踢人 / 拉黑 / 解除拉黑 */
@@ -84,10 +135,31 @@ export async function memberAction(kind: 'kick' | 'ban' | 'unban') {
   const { targets, error } = await resolveTargets(gid, readArgs());
   if (error) return reply(error);
 
-  const { done, failed } = await moderateBatch(gid, targets, { kind });
-  const label = kind === 'kick' ? '已移出群' : kind === 'ban' ? '已移出并拉黑' : '已解除拉黑';
-  const lines = [];
-  if (done.length) lines.push(`${label}：${done.map(item => item.name).join('、')}`);
-  if (failed.length) lines.push(`失败：${failed.map(item => `${item.name}（${item.reason}）`).join('；')}`);
-  await reply(lines.join('\n') || '没有可处理的对象');
+  return manageTargets(targets, kind);
+}
+async function manageTargets(targets: Targets, kind: 'kick' | 'ban' | 'unban') {
+  targets = targets.map(t => ({ ...t, name: lookupName(guildId(), t.userId) || t.name }));
+  const { done, failed } = await moderateBatch(guildId(), targets, { kind });
+  const lines = errorsOf(failed);
+  if (!done.length) return reply(lines.join('\n') || '没有可处理的对象');
+  if (targets.length > 1) lines.unshift('成功：' + done.map(x => x.name).join('、'));
+  const buttons = [kind === 'kick' ? members : command('黑名单', '/群管黑名单', true), panel];
+  if (kind === 'ban' && targets.length === 1) buttons.unshift(bound('解除拉黑', () => manageTargets(done, 'unban')));
+  return report(
+    {
+      title: { kick: '移出成员', ban: '拉黑成员', unban: '解除拉黑' }[kind],
+      subtitle: failed.length ? '部分完成' : { kick: '已移出群', ban: '已移出并拉黑', unban: '已解除拉黑' }[kind],
+      ...subject(targets),
+      accent: kind === 'unban' ? 'blue' : 'red',
+      counts:
+        targets.length > 1
+          ? [
+              ['成功', done.length],
+              ['失败', failed.length]
+            ]
+          : undefined,
+      lines
+    },
+    [buttons]
+  );
 }

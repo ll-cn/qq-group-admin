@@ -192,7 +192,7 @@ test('Expose write switch, group context, operations and counts', async () => {
   config.saveConfig({ expose: { writes: true } });
   await events.run({ ...event, GuildId: 'actions' }, async () => {
     for (const name of baseline.actions.slice(9))
-      assert.equal((await actions[name].handler({ userId: user, seconds: 25, requestId: 'apply' })).status, 'success', name);
+      assert.equal((await actions[name].handler({ userId: user, seconds: 25, requestId: 'apply-' + name })).status, 'success', name);
   });
   assert.deepEqual(
     calls.map(c => c.method),
@@ -359,7 +359,7 @@ test('existing adapter fields in blacklists and member info', async () => {
     info: { code: 2000, data: { userName: '乙', role: 'admin' } }
   };
   await send('#查昵称 ' + user, { responses });
-  assert.match(calls.at(-1).args, /乙.*admin/);
+  assert.match(calls.at(-1).args, /乙.*管理员/);
   const list = await events.run({ ...event, responses }, () => actions.ban_list.handler({}));
   assert.deepEqual(list.data.users, [{ userId: user, userName: '甲', isBot: true }]);
 });
@@ -656,6 +656,49 @@ test('leading mention, compact arguments and cleanup follow the same prefix rule
   config.saveConfig({ command: { legacyAliases: false } });
   for (const text of ['@机器人 /撤回', '@机器人 /确认清理', '@机器人 请看 /群管撤回2', '@机器人 /同意2']) await send(text);
   assert.deepEqual(calls, []);
+});
+test('paging keeps stable member numbers and complete ID text across pages', async () => {
+  const items = Array.from({ length: 51 }, (_, i) => ({ UserId: 'member-id-000000' + i, UserName: '昵称' + i }));
+  const opts = {
+    GuildId: 'paging',
+    items,
+    responses: { blacklist: { code: 2000, data: { Items: items.map(item => ({ userName: item.UserName, userId: item.UserId })) } } }
+  };
+  await send('/群成员 openid 2', opts);
+  assert.match(calls.at(-1).args, /26\. 昵称25.*member-id-00000025/);
+  assert.match(calls.at(-1).args, /群成员 openid 3/);
+  assert.doesNotMatch(calls.at(-1).args, /昵称50/);
+  await send('/群管黑名单 3', opts);
+  assert.match(calls.at(-1).args, /41\. 昵称40/);
+  assert.match(calls.at(-1).args, /群管黑名单 2/);
+  assert.doesNotMatch(calls.at(-1).args, /群管黑名单 4/);
+});
+test('word clearing requires explicit current, authorized confirmation and cannot replay', async () => {
+  const GuildId = 'confirm-words',
+    opts = { GuildId };
+  const words = () => groups.getGroup(GuildId).auto.words;
+  const issue = async () => {
+    await send('/群管违禁词 清空', opts);
+    const data = calls.at(-1).args;
+    const token = data.match(/admin:clear:([a-f0-9-]{36})/)[1];
+    assert.ok(data.includes('/群管违禁词 确认清空 ' + token));
+    return token;
+  };
+  await send('/群管违禁词 添加 甲', opts);
+  const first = await issue();
+  await send('/群管违禁词 添加 乙', opts);
+  await send('/群管违禁词 确认清空 ' + first, opts);
+  assert.deepEqual(words(), ['甲', '乙']);
+  const second = await issue();
+  await send('admin:clear:' + second, { ...opts, name: 'interaction.create', Role: 'member', UserId: 'other' });
+  assert.deepEqual(words(), ['甲', '乙']);
+  await send('/群管违禁词 确认清空 ' + second, opts);
+  assert.deepEqual(words(), []);
+  await send('/群管违禁词 添加 丙', opts);
+  await send('admin:clear:' + second, { ...opts, name: 'interaction.create' });
+  assert.deepEqual(words(), ['丙']);
+  await send('admin:clear:' + (await issue()), { ...opts, name: 'interaction.create' });
+  assert.deepEqual(words(), []);
 });
 test('upgrade original greetings and populate missing YAML switches without modifying customized templates', () => {
   config.clearConfigCache();

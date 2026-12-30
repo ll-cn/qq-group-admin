@@ -1,3 +1,4 @@
+import { executeBound } from '@src/response/cards/actions';
 import { COMMAND_PREFIX } from '@src/shared/util';
 import { handleChoice } from '@src/features/verification/session';
 import { withActor } from '@src/infrastructure/platform/message';
@@ -23,6 +24,10 @@ export async function onButton(event, next) {
     .replace(/^notAutoConfirmation:/, '')
     .replace(COMMAND_PREFIX, '')
     .replace(/^群管(禁言状态|全员禁言|解除全员禁言)$/, '$1');
+  if (key.startsWith('admin:')) {
+    if (await checkPermission('admin')) await withActor(event.UserId, () => executeBound(key));
+    return true;
+  }
   if (key.startsWith('vfy:')) {
     await handleChoice({ ...event, MessageText: key });
     return true;

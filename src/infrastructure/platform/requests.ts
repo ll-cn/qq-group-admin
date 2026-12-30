@@ -42,9 +42,9 @@ export async function setJoinPolicy(guildId, enable) {
   const hit = (list.data?.Items ?? []).find(item => (item.guildIds ?? []).includes(guildId));
   if (hit) {
     const result = await request.policies.update({ id: hit.id, enabled: enable });
-    return { ok: isOk(result), result };
+    return { ok: isOk(result), result, policy: hit };
   }
   if (!enable) return { ok: true, note: '本群还没有自动审批策略，无需关闭' };
   const result = await request.policies.create({ guildIds: [guildId], enabled: true, remark: '群管插件' });
-  return { ok: isOk(result), result };
+  return { ok: isOk(result), result, policy: { ...result.data, remark: '群管插件' } };
 }

@@ -82,7 +82,7 @@ cpSync('lib', join(dir, 'lib'), { recursive: true });
 cpSync('config/default_config', join(dir, 'config/default_config'), { recursive: true });
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}');
 const load = file => import(base + 'lib/' + file + '.js');
-const { default: plugin } = await load('index');
+const { default: plugin, router } = await load('index');
 const config = await load('app/config');
 assert.equal(config.ROOT, dir);
 const { layout } = await load('response/cards/keyboard');
@@ -94,7 +94,12 @@ const upload = async (_, body) => {
   uploads.push([png.toString('ascii', 1, 4), png.readUInt32BE(16), png.readUInt32BE(20)]);
   return { file_info: 'card' };
 };
+const routeButtons = new Map();
 const send = async (_, body) => {
+  for (const { buttons } of body.keyboard?.content?.rows ?? [])
+    for (const { render_data, action } of buttons) {
+      if (action.type === 2) routeButtons.set(action.data, { ...action, label: render_data.label });
+    }
   posts.push(body);
   return { id: 'accepted' };
 };
@@ -141,22 +146,44 @@ app.actions.on('message.send', request => {
   }
   return handleFrameworkAction(client, request, 'test-bot');
 });
+let applicants, roster, blocked;
 app.actions.on('request.guild.list', () => [
   createResult(ResultCode.Ok, 'requests', {
-    Items: [{ id: 'id1', userId: 'uid1', userName: '星月', verification: { message: 'hello' }, risk: '请核实申请来源' }]
+    Items: applicants ?? [{ id: 'id1', userId: 'uid1', userName: '星月', verification: { message: 'hello' }, risk: '请核实申请来源' }]
   })
 ]);
 app.actions.on('member.blacklist.list', () => [
-  createResult(ResultCode.Ok, 'blocked', { Items: [{ userName: '夜风' }, { userName: '小满' }] })
+  createResult(ResultCode.Ok, 'blocked', { Items: blocked ?? [{ userName: '夜风' }, { userName: '小满' }] })
 ]);
 app.actions.on('guild.info', () => [createResult(ResultCode.Ok, 'guild', { GuildName: '测试群' })]);
 app.actions.on('guild.bot.info', () => [createResult(ResultCode.Ok, 'state', { role: 'admin' })]);
 app.actions.on('guild.mute.get', () => [createResult(ResultCode.Ok, 'state', { global: { mode: 'none' }, members: [] })]);
+app.actions.on('mention.get', () => [createResult(ResultCode.Ok, 'mentions', [])]);
+let joinedAt;
+const operated = [];
+for (const method of [
+  'member.ban',
+  'member.unban',
+  'member.kick',
+  'member.kick.batch',
+  'member.mute',
+  'message.delete',
+  'request.policy.update'
+]) {
+  app.actions.on(method, r => {
+    operated.push([method, r.payload]);
+    return [createResult(ResultCode.Ok, 'ok', {})];
+  });
+}
+app.actions.on('request.policy.create', () => [createResult(ResultCode.Ok, 'new policy', { id: 'created-77', enabled: true })]);
+app.actions.on('request.policy.list', () => [
+  createResult(ResultCode.Ok, 'policies', { Items: [{ guildIds: ['test-room'], id: 'policy-42', enabled: true, remark: '自动接收' }] })
+]);
 app.actions.on('member.list', () => [
   createResult(ResultCode.Ok, 'members', {
-    Items: [
+    Items: roster ?? [
       { UserId: 'test-openid-1234567890', Role: 'owner', UserName: '小满' },
-      { UserId: 'other-1234567890', UserName: '清风', Role: 'member', JoinedAt: Date.now() }
+      { UserId: 'other-1234567890', UserName: '清风', Role: 'member', JoinedAt: (joinedAt ??= Date.now()) }
     ]
   })
 ]);
@@ -173,7 +200,7 @@ await app.mount(plugin, {}, 'qq-group-admin');
 async function dispatch(text, mode = 'groupMessage', fields = {}) {
   uploads.length = posts.length = attempts.length = 0;
   await app.clock.advance(1200);
-  const ev = app.events[mode]({ text, platform: 'qq-bot' }, { Role: 'admin', ...fields });
+  const ev = app.events[mode]({ text, platform: 'qq-bot' }, { Role: 'admin', UserName: '星河', ...fields });
   const result = await app.dispatch(ev);
   assert.deepEqual(result.errors, []);
   return posts[0];
@@ -315,19 +342,19 @@ test('ordinary information panels send native keyboards and explicit openids rem
     validate(body, label);
     if (label === 'status' || label === 'settings') {
       const { fields } = layouts.at(-1);
-      for (const key of ['进群验证', '点选验证', '到期前提醒', '验证期间禁言', '群管理跳过验证', '切换', '测试']) {
+      for (const key of ['进群验证', '点选验证', '到期前提醒', '验证期间禁言', '群管理跳过验证']) {
         assert.ok(
           fields.some(line => line.startsWith(key)),
           key
         );
       }
     }
-    if (label === 'cleanup') assert.match(layouts.at(-1).text, /\/群管确认清理从未发言的人/);
-    if (label === 'cleanup') assert.match(body.markdown.content, /\/群管确认清理从未发言的人[\s\S]*\/群管取消清理/);
+    if (label === 'cleanup') assert.doesNotMatch(layouts.at(-1).text, /群管确认清理|群管取消清理/);
+    if (label === 'cleanup') assert.match(body.markdown.content, /\/群管确认清理从未发言的人/);
   }
   await dispatch('/群成员 openid');
-  assert.deepEqual(attempts, [['Text']]);
-  assert.match(posts[0].content, /test-openid-1234567890/);
+  assert.ok(posts[0].keyboard);
+  assert.match(posts[0].markdown.content, /test-openid-1234567890/);
 });
 test('unauthorized interaction cannot trigger an all-member mute', async () => {
   const ev = app.events.interaction({ text: '全员禁言', platform: 'qq-bot' }, { Role: 'member' });
@@ -349,6 +376,7 @@ test('every native command routes back through its intended access check', async
     '/入群申请',
     '/群管验证状态',
     '/群管开关',
+    '/群管开关 开',
     '/群管违禁词',
     '/群管刷屏设置',
     '/群管潜水榜 7',
@@ -395,6 +423,7 @@ test('panel callbacks enforce live roles and run the exact operation', async t =
     liveRole = restricted ? 'admin' : 'member';
     const result = await dispatch(a.data, 'interaction', { Role: undefined });
     if (a.data.includes('全员')) {
+      validate(result, a.data === '/群管全员禁言' ? 'muteall' : 'unmuteall');
       assert.equal(mutations.at(-1).members[0].operation, a.data === '/群管全员禁言' ? 'add' : 'del');
     } else {
       validate(result, a.data);
@@ -416,14 +445,13 @@ test('owner-only approvals reject demoted owners, malformed callbacks and extra 
     await dispatch(a.data, 'interaction', { Role: undefined });
     liveRole = 'owner';
     await dispatch(a.data + ':extra', 'interaction', { Role: undefined });
-    await dispatch(a.data, 'interaction', { Role: undefined });
+    const response = await dispatch(a.data, 'interaction', { Role: undefined });
+    if (a.data.startsWith('join_ok:')) validate(response, 'decision');
+    else assert.match(response.markdown.content, /已处理/);
   }
   assert.deepEqual(
     mutations.map(p => [p.requestId, p.userId, p.approve]),
-    [
-      ['id1', 'uid1', true],
-      ['id1', 'uid1', false]
-    ]
+    [['id1', 'uid1', true]]
   );
 });
 
@@ -478,6 +506,213 @@ test('unavailable keyboards never arm a verification timeout', async t => {
   assert.equal(attempts.length, 0);
 });
 
+test('profile captions, policy IDs and settings keep controls separate from the image', async () => {
+  const uid = 'test-openid-1234567890';
+  for (const [cmd, label, value] of [
+    ['/群管我的openid', 'self', 'test-user'],
+    ['/群管查昵称 ' + uid, 'profile', uid],
+    ['/群管自动审批', 'policy', 'policy-42']
+  ]) {
+    const body = await dispatch(cmd);
+    validate(body, label);
+    assert.ok(body.markdown.content.includes(value), label);
+    assert.ok(!layouts.at(-1).text.includes(value), label);
+  }
+  for (const cmd of ['/群管违禁词 添加 样例词', '/群管刷屏设置 10 9 600', '/进群验证 关', '/群管开启验证']) {
+    const buttons = validate(await dispatch(cmd), cmd);
+    const inputs = buttons.filter(a => a.data.match(/添加|删除|刷屏设置 $|重新验证/));
+    assert.ok(inputs.length, cmd);
+    assert.ok(inputs.every(a => !a.enter && a.permission.type === 1));
+  }
+});
+test('bound actions are restricted to admins and original targets, and consumed once', async () => {
+  const uid = 'test-openid-1234567890';
+  for (const [cmd, label, undo, method] of [
+    ['禁言', 'mute', 'unmute', 'member.mute'],
+    ['拉黑', 'ban', 'unban', 'member.unban']
+  ]) {
+    const buttons = validate(await dispatch('/群管' + cmd + ' ' + uid), label);
+    const action = buttons.find(a => a.data.startsWith('admin:'));
+    assert.equal(action.permission.type, 1);
+    const n = operated.length;
+    await dispatch(action.data, 'interaction', { Role: 'member' });
+    await dispatch(action.data, 'interaction', { Role: 'admin', GuildId: 'other-room' });
+    assert.equal(operated.length, n);
+    validate(await dispatch(action.data, 'interaction'), undo);
+    assert.equal(operated.at(-1)[0], method);
+    assert.equal(operated.at(-1)[1].UserId, uid);
+    await dispatch(action.data, 'interaction');
+    assert.equal(operated.length, n + 1);
+  }
+  validate(await dispatch('/群管踢人 ' + uid + ' second-user-1234567890'), 'kick');
+  validate(await dispatch('/清理从未发言的人'), 'cleanup');
+  validate(await dispatch('/群管确认清理从未发言的人'), 'cleanreport');
+});
+test('manual verification release has its own result', async () => {
+  const verify = await load('features/verification/session');
+  const uid = 'verified-user-123456';
+  const ev = app.events.groupMessage({ userId: uid, groupId: 'test-room', platform: 'qq-bot' }, { Role: 'member' });
+  liveRole = 'member';
+  await app.runHandler(e => verify.startVerify(e), ev);
+  validate(await dispatch('/群管绕过验证 ' + uid), 'release');
+});
+test('native image mode keeps captions, actor mentions and the keyboard in one request', async t => {
+  nativeImage = true;
+  t.after(() => {
+    nativeImage = false;
+  });
+  for (const [cmd, expected] of [
+    ['/群管我的openid', 'test-user'],
+    ['/群管自动审批', 'policy-42'],
+    ['/清理从未发言的人', '/群管确认清理从未发言的人']
+  ]) {
+    const body = await dispatch(cmd);
+    validate(body, 'native ' + cmd);
+    assert.ok(body.content?.includes(expected), cmd + ' ' + body.content);
+    assert.ok(!layouts.at(-1).text.includes(expected), cmd);
+  }
+});
+test('every registered route returns the intended QQ bubble or a silent recall', async t => {
+  const uid = 'other-1234567890';
+  const args = {
+    群管禁言: ' ' + uid + ' 10m',
+    群管解禁: ' ' + uid,
+    群管拉黑: ' ' + uid,
+    群管解除拉黑: ' ' + uid,
+    群管踢人: ' ' + uid,
+    群管查昵称: ' ' + uid,
+    群管通过: ' 1',
+    群管同意: ' 2',
+    群管拒绝: ' 3 原因',
+    群管重新验证: ' ' + uid,
+    群管绕过验证: ' ' + uid
+  };
+  const routes = router.inspect()[0].routes.map(r => r.path);
+  assert.equal(routes.length, 34);
+  const groups = await load('infrastructure/storage/groups');
+  const previous = groups.getGroup('test-room').verify.enabled;
+  groups.setGroupVerify('test-room', false);
+  applicants = Array.from({ length: 6 }, (_, i) => ({
+    id: 'audit' + i,
+    userId: 'applicant' + i,
+    userName: '申请人' + i,
+    verification: { message: '入群理由' + i }
+  }));
+  t.after(() => {
+    groups.setGroupVerify('test-room', previous);
+    applicants = undefined;
+  });
+  liveRole = 'member';
+  for (const word of routes) {
+    if (word === '群管重新验证') groups.setGroupVerify('test-room', true);
+    const cmd = '/' + word + (args[word] ?? '');
+    const body = await dispatch(cmd, 'groupMessage', { Role: 'owner' });
+    if (word === '群管撤回') {
+      assert.equal(operated.at(-1)[0], 'message.delete');
+      assert.equal(posts.length, 0);
+      continue;
+    }
+    if (word === '群管刷新成员') {
+      assert.equal(posts.length, 1);
+      assert.ok(body.keyboard);
+      assert.match(body.markdown.content, /缓存已清空/);
+      continue;
+    }
+    const actions = validate(body, 'route ' + cmd);
+    if (word === '入群申请') {
+      assert.equal(actions.length, 10);
+      assert.match(layouts.at(-1).text, /申请人5/);
+    }
+    if (word === '群管绕过验证') assert.match(layouts.at(-1).text, /清风/);
+    if (word === '群管拒绝') assert.match(layouts.at(-1).text, /原因/);
+    if (word === '群管重新验证') assert.ok(actions.every(a => a.permission.type === 0 && a.permission.specify_user_ids.includes(uid)));
+  }
+});
+test('paged members and blacklist keep numbering, captions and next-page actions aligned', async t => {
+  const { clearMemberCache } = await load('infrastructure/platform/members');
+  roster = Array.from({ length: 51 }, (_, i) => ({ UserId: 'uid-0000000000000' + i, UserName: '成员' + i, Role: 'member' }));
+  blocked = roster.map(x => ({ userId: x.UserId, userName: x.UserName }));
+  clearMemberCache('test-room');
+  t.after(() => {
+    roster = blocked = undefined;
+    clearMemberCache('test-room');
+  });
+  for (const [name, size] of [
+    ['群成员', 25],
+    ['群管黑名单', 20]
+  ]) {
+    const cmd = '/' + name;
+    const actions = validate(await dispatch(cmd + ' 2'), cmd + ' 2');
+    for (const n of [1, 3]) assert.ok(actions.some(a => a.data === cmd + ' ' + n));
+    const copy = actions.find(a => a.data.includes('openid'));
+    const body = await dispatch(copy.data);
+    assert.equal(posts.length, 1);
+    const content = body.markdown.content;
+    assert.match(content, /第 2\/3 页/);
+    assert.ok(content.trim().endsWith(roster[2 * size - 1].UserId));
+    assert.ok(body.keyboard.content.rows.flatMap(r => r.buttons).some(b => b.action.data === cmd + ' 2'));
+  }
+});
+test('settings actions, confirmation, long lists and empty states keep their intended controls', async t => {
+  const groups = await load('infrastructure/storage/groups');
+  const gid = 'test-room';
+  const auto = groups.getGroup(gid).auto;
+  t.after(() => {
+    applicants = blocked = undefined;
+    groups.saveGroup(gid, { auto });
+  });
+  for (const [cmd, expected] of [
+    ['/群管自动审批 关', '/群管自动审批 开'],
+    ['/群管开关 关', '/群管开关 开'],
+    ['/群管违禁词 删除 样例词', '/群管违禁词 添加'],
+    ['/群管违禁词 添加 新词', '/群管违禁词 删除']
+  ]) {
+    const result = validate(await dispatch(cmd), cmd);
+    assert.ok(
+      result.some(a => a.data.trim() === expected),
+      cmd
+    );
+  }
+  const created = await dispatch('/群管自动审批 开', 'groupMessage', { GuildId: 'new-policy' });
+  validate(created, 'createdpolicy');
+  assert.match(created.markdown.content, /created-77/);
+  assert.doesNotMatch(layouts.at(-1).text, /created-77/);
+  const confirmation = await dispatch('/群管违禁词 清空');
+  assert.doesNotMatch(confirmation.markdown.content, /确认清空 |[a-f0-9-]{36}/);
+  const action = confirmation.keyboard.content.rows[0].buttons[0].action;
+  assert.equal(action.permission.type, 1);
+  assert.equal(action.type, 1);
+  await dispatch(action.data, 'interaction', { Role: 'member' });
+  assert.ok(groups.getGroup(gid).auto.words.includes('新词'));
+  validate(await dispatch(action.data, 'interaction'), 'clear');
+  assert.equal(groups.getGroup(gid).auto.words.length, 0);
+  const bad = await dispatch('/群管刷屏设置 4 错误 400');
+  assert.match(bad.content, /用法/);
+  const preview = validate(await dispatch('/清理从未发言的人'), 'preview');
+  const cancel = preview.find(a => a.data.startsWith('admin:'));
+  assert.equal(cancel.permission.type, 1);
+  const cancelled = await dispatch(cancel.data, 'interaction');
+  assert.match(cancelled.markdown.content, /已取消/);
+  assert.equal(cancelled.keyboard.content.rows[0].buttons[0].action.data, '/查看从未发言的人');
+  applicants = blocked = [];
+  validate(await dispatch('/入群申请'), 'emptyrequests');
+  validate(await dispatch('/群管黑名单'), 'emptyblocked');
+});
+test('every emitted command button resolves to a canonical route with its declared audience and submission mode', async () => {
+  const open = new Set(['群管帮助', '群管', '群管发言榜', '群管我的openid']);
+  const prefill = ['/群管违禁词 添加', '/群管违禁词 删除', '/群管刷屏设置', '/群管重新验证', '/群管绕过验证', '/群管解除拉黑'];
+  const { parseSilentArgs } = await load('features/cleanup/commands');
+  console.info('unique command buttons', routeButtons.size);
+  assert.ok(routeButtons.size > 30);
+  for (const [data, a] of routeButtons) {
+    assert.ok(data.startsWith('/'), data);
+    const word = data.slice(1).split(' ')[0];
+    if (!parseSilentArgs(word)) assert.equal(router.match({ name: 'message.create', MessageText: data.trim() }).matchedPath, word, data);
+    assert.equal(a.permission.type, open.has(word) ? 2 : 1, data);
+    const input = prefill.includes(data.trim()) && ['添加', '删除', '修改设置', '重新验证', '放行', '解除拉黑'].includes(a.label);
+    assert.equal(a.enter, !input, data);
+  }
+});
 test('long content stays inside the PNG and the last entry remains visible', async () => {
   const { renderCard } = await load('response/cards/send');
   const long = '测试昵称' + 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.repeat(3);
@@ -523,6 +758,19 @@ test('long content stays inside the PNG and the last entry remains visible', asy
 });
 test('QQ and neutral cards retain identical information with separate artwork', async () => {
   const expected = {
+    成员身份: 'user-circle',
+    成员禁言: 'sound-mute-1',
+    解除禁言: 'task-checked',
+    全员禁言: 'sound-mute-1',
+    全员解禁: 'task-checked',
+    移出成员: 'user-blocked',
+    拉黑成员: 'user-blocked',
+    解除拉黑: 'usergroup-add',
+    审批结果: 'mail',
+    自动审批: 'chat-setting',
+    验证放行: 'secured',
+    清理报告: 'delete-time',
+    我的标识: 'user-circle',
     群管帮助: 'chat-bubble-help',
     群管面板: 'dashboard',
     群成员: 'usergroup',
@@ -575,12 +823,12 @@ test('concurrent help and panel requests share only their own theme cache', asyn
     assert.equal(await renderCard({ kind }), neutral);
   }
 });
-test('all 18 card screens render without clipping', () => {
+test('all 31 card screens render without clipping', () => {
   for (const layout of layouts) {
     assert.ok(layout.bottom <= layout.height + 1, layout.title);
     assert.doesNotMatch(layout.text, /#(?!序号)\p{Script=Han}/u);
   }
-  assert.equal(new Set(layouts.map(x => x.title)).size, 18);
+  assert.equal(new Set(layouts.map(x => x.title)).size, 31);
   assert.deepEqual(
     layouts.filter(x => x.overflow.length).map(({ title, overflow }) => [title, overflow]),
     []

@@ -1,9 +1,18 @@
 import { Format } from 'alemonjs';
 
-export type Button = { title: string; data: string; type?: 'command' | 'call'; permission?: { type: number; userIds?: string[] } };
+export type Button = {
+  title: string;
+  data: string;
+  type?: 'command' | 'call';
+  autoEnter?: boolean;
+  permission?: { type: number; userIds?: string[] };
+};
 export type Rows = Button[][];
 export function command(title: string, data: string, admin = false): Button {
   return { title, data, type: 'command', permission: admin ? { type: 1 } : undefined };
+}
+export function input(title: string, data: string): Button {
+  return { ...command(title, data + ' ', true), autoEnter: false };
 }
 export const home = command('帮助', '/群管帮助');
 export const panel = command('面板', '/群管面板', true);
@@ -13,10 +22,6 @@ export const rank = command('发言榜', '/群管发言榜');
 export const requests = command('申请', '/入群申请', true);
 export const verification = command('验证', '/群管验证状态', true);
 export const muted = command('禁言状态', '/群管禁言状态', true);
-export const policyRows: Rows = [
-  [command('群管开关', '/群管开关', true), command('违禁词', '/群管违禁词', true)],
-  [command('刷屏设置', '/群管刷屏设置', true), panel, home]
-];
 export const helpRows: Rows = [
   [rank, command('文字版', '/群管帮助 文字')],
   [panel, info, members],
@@ -56,10 +61,10 @@ export function keyboard(rows: Rows) {
   const group = Format.createButtonGroup();
   layout(rows).forEach((row, index) => {
     group.addRow();
-    for (const { title, data, type = 'call', permission } of row) {
+    for (const { title, data, type = 'call', permission, autoEnter } of row) {
       group.addButton(title, data, {
         type,
-        autoEnter: type === 'command',
+        autoEnter: autoEnter ?? type === 'command',
         style: index === 0 ? 'blue' : 'gray',
         rawData: {},
         ...(permission ? { permission } : {})

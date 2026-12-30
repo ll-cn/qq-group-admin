@@ -1,5 +1,7 @@
+import { report } from '@src/response/cards/report';
+import { bound } from '@src/response/cards/actions';
 import { sendCard, sendList } from '@src/response/cards/send';
-import { command, members as memberButton, panel, home } from '@src/response/cards/keyboard';
+import { command, members as memberButton, panel } from '@src/response/cards/keyboard';
 import { clearMemberCache, members } from '@src/infrastructure/platform/members';
 import { reply } from '@src/infrastructure/platform/message';
 import { bumpStats } from '@src/infrastructure/storage/groups';
@@ -81,8 +83,10 @@ export async function viewSilent(days) {
   const scope = days ? `${days} 天未发言` : '进群后从未发言';
   if (!targets.length) return reply(`没有${scope}的成员。`);
   const since = formatDate(speakSince());
-  const header = `**${scope}：${targets.length} 人**（发言统计自 ${since}，此前发言记录不在统计内）`;
-  await sendList('未发言成员', scope, previewLines(targets, gid, header).replace(/\*\*/g, '').split('\n'), [[memberButton, panel, home]]);
+  const header = `发言统计自 ${since}，此前发言记录不在统计内。`;
+  await sendList('未发言成员', scope, previewLines(targets, gid, header).replace(/\*\*/g, '').split('\n'), [
+    [command('清理预览', days ? '/清理' + days + '天未发言的人' : '/清理从未发言的人', true), memberButton, panel]
+  ]);
 }
 
 /** /清理从未发言的人 ｜ /清理N天未发言的人：只预览，确认后才执行 */
@@ -96,21 +100,30 @@ export async function cleanSilent(days) {
   const scope = days ? `${days} 天未发言` : '从未发言';
   if (!targets.length) return reply(`没有符合清理条件（${scope}）的成员。`);
   pendingCleanup.set(gid, { days, targets: new Map(targets.map(item => [String(item.UserId), item.JoinedAt])), at: Date.now() });
-  const header = `**准备清理${scope}的成员：${targets.length} 人**（尚未执行）`;
+  const header = `**准备清理${scope}的成员**（尚未执行）`;
   const confirmCmd = days ? `/群管确认清理${days}天未发言的人` : '/群管确认清理从未发言的人';
   const preview = previewLines(targets, gid, header);
-  const caption = `确认执行请发：${confirmCmd}\n取消请发：/群管取消清理（5 分钟内有效）`;
+  const caption = '确认执行请发送：\n' + confirmCmd;
   const snapshot = pendingCleanup.get(gid);
   await sendCard({
     card: {
       kind: 'list',
       title: '清理预览',
-      subtitle: `尚未执行 · 请核对名单后手动确认\n${confirmCmd}`,
+      subtitle: '请核对名单后手动确认',
       lines: preview.replace(/\*\*/g, '').split('\n')
     },
-    rows: [[command('查看名单', days ? '/查看' + days + '天未发言的人' : '/查看从未发言的人', true), panel, home]],
+    rows: [
+      [
+        bound('取消清理', async () => {
+          if (pendingCleanup.get(gid) !== snapshot) return reply('清理任务已变化，请查看最新预览。');
+          return cancelClean(snapshot);
+        }),
+        command('查看名单', days ? '/查看' + days + '天未发言的人' : '/查看从未发言的人', true)
+      ],
+      [panel]
+    ],
     caption,
-    fallback: preview + '\n\n' + caption,
+    fallback: preview + '\n\n' + caption + '\n取消请发：/群管取消清理（5 分钟内有效）',
     current: () => pendingCleanup.get(gid) === snapshot
   });
 }
@@ -140,6 +153,7 @@ export async function confirmClean(days?: number | null) {
   const [member] = useMember();
   let kicked = 0;
   let failed = 0;
+  const failures = new Set<string>();
   for (let index = 0; index < targets.length; index += KICK_BATCH) {
     const batch = targets.slice(index, index + KICK_BATCH);
     const chunk = batch.filter(uid => (lastSpeakAt(gid, uid) ?? 0) < pending.at);
@@ -152,26 +166,45 @@ export async function confirmClean(days?: number | null) {
         bumpStats(gid, 'kicked', chunk.length);
       } else {
         failed += chunk.length;
+        failures.add(describe(result));
         logError('批量清理失败', describe(result));
       }
     } catch (err) {
       failed += chunk.length;
+      failures.add('平台请求异常，请重新查询名单核对实际结果');
       logError('批量清理失败', err);
     }
     if (index + KICK_BATCH < targets.length) await new Promise(resolve => setTimeout(resolve, 600));
   }
   clearMemberCache(gid);
-  const suffix = spared > 0 ? `（${spared} 人已不符合清理条件，已自动豁免）` : '';
-  await reply(`清理完成：移出 ${kicked} 人${failed ? `，失败 ${failed} 人` : ''}${suffix}。`);
+  return report(
+    {
+      title: '清理报告',
+      subtitle: failed ? '部分操作未确认，请核对名单' : '清理完成',
+      name: pending.days ? pending.days + ' 天未发言' : '从未发言',
+      counts: [
+        ['移出', kicked],
+        ['失败', failed],
+        ['豁免', spared]
+      ],
+      lines: [...(spared ? ['豁免原因：身份、入群或发言记录已变化'] : []), ...Array.from(failures, reason => '失败原因：' + reason)]
+    },
+    [[command('查看名单', pending.days ? '/查看' + pending.days + '天未发言的人' : '/查看从未发言的人', true), memberButton, panel]]
+  );
 }
 
 /** /群管取消清理 */
-export async function cancelClean() {
+export async function cancelClean(snapshot?: unknown) {
   if (!(await requireAdmin())) return;
   const gid = guildId();
   if (!pendingCleanup.has(gid)) return reply('当前没有待确认的清理任务。');
+  const task = pendingCleanup.get(gid);
+  if (snapshot && snapshot !== task) return reply('清理任务已变化。');
   pendingCleanup.delete(gid);
-  await reply('已取消本次清理。');
+  return sendCard({
+    fallback: '已取消本次清理。',
+    rows: [[command('查看名单', task.days ? '/查看' + task.days + '天未发言的人' : '/查看从未发言的人', true)]]
+  });
 }
 
 /** 中间件入口：匹配未发言相关命令返回 true（已处理），否则 false 交回路由 */

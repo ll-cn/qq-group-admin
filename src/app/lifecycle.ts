@@ -1,3 +1,4 @@
+import { resetActions } from '@src/response/cards/actions';
 import { clearCardCache } from '@src/response/cards/send';
 import { clearConfigCache, getConfig } from '@src/app/config';
 import { expose } from '@src/expose';
@@ -22,6 +23,7 @@ export const lifecycle = {
   onDispose() {
     clearPending();
     clearCardCache();
+    resetActions();
     resetGuard();
     resetCleanup();
     resetRequests();

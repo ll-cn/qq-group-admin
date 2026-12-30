@@ -1,10 +1,11 @@
-import { requests, verification, panel, home } from '@src/response/cards/keyboard';
+import { report } from '@src/response/cards/report';
+import { withActor, reply } from '@src/infrastructure/platform/message';
+import { command, requests, verification, panel, home } from '@src/response/cards/keyboard';
 import { sendCard, sendList } from '@src/response/cards/send';
 import { getConfig } from '@src/app/config';
 import { decide, pendingMap } from '@src/features/join-request/decision';
-import { reply } from '@src/infrastructure/platform/message';
 import { joinPolicies, joinRequests, setJoinPolicy } from '@src/infrastructure/platform/requests';
-import { rememberName } from '@src/infrastructure/storage/nickname';
+import { lookupName, lookupAvatar, rememberName } from '@src/infrastructure/storage/nickname';
 import { guildId, readArgs } from '@src/services/context';
 import { canApprove, requireAdmin, requireOwner, sayTo } from '@src/services/permission';
 import { describe, logInfo } from '@src/shared/util';
@@ -57,7 +58,7 @@ export async function joinList() {
     card: {
       kind: 'applications',
       title: '入群申请',
-      subtitle: `待处理 ${entries.length} 人\n/群管同意 序号 ｜ /群管拒绝 序号 [理由]`,
+      subtitle: `待处理 ${entries.length} 人`,
       entries
     },
     rows,
@@ -86,9 +87,38 @@ export async function joinDecide(approve) {
   const res = await decide(gid, { userId: target.userId, requestId: target.id, approve, reason: approve ? undefined : reason });
   if (!res.ok) return reply(`审批失败：${describe(res.result)}`);
 
-  await reply(`${approve ? '已通过' : '已拒绝'} ${target.userName || String(target.userId ?? '').slice(0, 8)} 的入群申请。`);
+  return outcome(approve, target.userId, target.userName, reason);
 }
 
+function outcome(approve: boolean, uid: string, name?: string, reason?: string) {
+  return report(
+    {
+      title: '审批结果',
+      subtitle: approve ? '已通过入群申请' : '已拒绝入群申请',
+      accent: approve ? 'green' : 'red',
+      name: name || lookupName(guildId(), uid) || uid.slice(0, 8),
+      avatar: lookupAvatar(guildId(), uid),
+      lines: !approve && reason ? ['拒绝理由：' + reason] : []
+    },
+    [[command('继续审批', '/入群申请', true), command('审批设置', '/群管自动审批', true)]]
+  );
+}
+function policy(enabled: boolean, subtitle: string, id?: string, remark?: string) {
+  return report(
+    {
+      title: '自动审批',
+      subtitle,
+      name: enabled ? '自动审批已开启' : '自动审批已关闭',
+      accent: enabled ? 'green' : 'blue',
+      lines: [
+        '手动审批权限：' + (getConfig().joinRequest.approval === 'owner' ? '群主或机器人主人' : '管理员、群主或机器人主人'),
+        ...(remark ? ['备注：' + remark] : [])
+      ]
+    },
+    [[command(enabled ? '关闭' : '开启', enabled ? '/群管自动审批 关' : '/群管自动审批 开', true), requests, panel]],
+    id ? '策略 ID：' + id : undefined
+  );
+}
 /** 入群自动审批策略（平台级，绑定到群 openid） */
 export async function joinPolicy() {
   if (!(await requireAdmin())) return;
@@ -98,15 +128,15 @@ export async function joinPolicy() {
     const res = await joinPolicies();
     if (!res.ok) return reply(`查不到审批策略：${res.reason}`);
     const hit = res.items.find(item => (item.guildIds ?? []).includes(gid));
-    if (!hit) return reply('本群没有单独的自动审批策略。\n开启：/群管自动审批 开');
-    return reply(`自动审批：${hit.enabled ? '开' : '关'}\n策略ID：${hit.id}${hit.remark ? `\n备注：${hit.remark}` : ''}`);
+    return policy(!!hit?.enabled, hit ? '本群审批策略' : '尚未设置独立策略', hit?.id, hit?.remark);
   }
   const enable = ['开', 'on', '开启', '1'].includes(word);
   const disable = ['关', 'off', '关闭', '0'].includes(word);
   if (!enable && !disable) return reply('用法：/群管自动审批 ｜ /群管自动审批 开 ｜ /群管自动审批 关');
   const res = await setJoinPolicy(gid, enable);
   if (!res.ok) return reply(`设置失败：${describe(res.result ?? res)}`);
-  await reply(res.note ?? `自动审批已${enable ? '开启' : '关闭'}。`);
+  if (res.note) return reply(res.note);
+  return policy(enable, '设置已更新', res.policy?.id, res.policy?.remark);
 }
 
 /** 从按钮 data 审批：join_ok:<requestId>:<openid>。按 joinRequest.approval 校验点击者身份，无权时静默 */
@@ -124,6 +154,6 @@ export async function decideFromButton(evt, key, approve) {
     await sayTo(evt, `审批失败：${describe(res.result)}`);
     return true;
   }
-  await sayTo(evt, approve ? '已通过这条入群申请。' : '已拒绝这条入群申请。');
+  await withActor(evt.UserId, () => outcome(approve, userId));
   return true;
 }

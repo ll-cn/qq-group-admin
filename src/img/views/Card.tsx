@@ -5,7 +5,18 @@ import { css } from './style';
 import { VERSION } from '@src/shared/version';
 
 export type RankRow = { name: string; avatar?: string; count: number; percent: string; last: string; barPercent: number };
+export type Report = {
+  kind: 'report';
+  title: string;
+  subtitle: string;
+  name: string;
+  avatar?: string;
+  lines: string[];
+  counts?: [string, number][];
+  accent?: 'orange' | 'green' | 'red' | 'blue';
+};
 export type Card =
+  | Report
   | { kind: 'help' | 'panel' }
   | { kind: 'rank'; title: string; subtitle: string; rows: RankRow[]; total: number }
   | { kind: 'verify'; title: string; subtitle: string; prompt: string; targets: string[] }
@@ -20,7 +31,7 @@ const guide = [
   ['验证状态', '/群管验证状态', '/进群验证'],
   ['自动群管', '/群管开关', '/群管违禁词\n/群管刷屏设置'],
   ['潜水榜', '/群管潜水榜 7', '/查看30天未发言的人'],
-  ['黑名单', '/群管黑名单', '/群管解除拉黑 @成员']
+  ['黑名单', '/群管黑名单', '/群管解除拉黑 openid']
 ];
 const panel = [
   ['禁言状态', '全员设置与禁言剩余时间'],
@@ -167,14 +178,14 @@ function List({ title, lines, words }: Data<'list'>) {
             <em key={i}>{word}</em>
           ))}
         </section>
-        <div className="tip">{data.slice(1).join('\n')}</div>
+        {data.length > 1 && <div className="tip">{data.slice(1).join('\n')}</div>}
       </>
     );
   return (
     <>
       {title === '清理预览' && (
         <div className="alert">
-          <DetailIcon name="warn" />5 分钟内可手动确认，放弃操作请发 /群管取消清理。
+          <DetailIcon name="warn" />5 分钟内有效，执行前将重新核对成员身份和发言记录。
         </div>
       )}
       <section className={roster ? 'grid roster' : title === '群信息' ? 'overview' : ''}>
@@ -236,6 +247,48 @@ function List({ title, lines, words }: Data<'list'>) {
     </>
   );
 }
+function ReportView({ card }: { card: Report }) {
+  const { name, avatar, lines, counts, accent = 'blue' } = card;
+  const BadgeIcon = React.useContext(QQTheme) ? QQBadge : Badge;
+  return (
+    <section className={'report ' + accent}>
+      <div className="row subject">
+        {avatar || card.title === '成员身份' || card.title === '我的标识' ? (
+          <div className="avatar">
+            {Array.from(name)[0]}
+            {avatar && /^https?:\/\//i.test(avatar) && <img src={avatar} alt="" />}
+          </div>
+        ) : (
+          <BadgeIcon title={card.title} />
+        )}
+        <b className="grow">{name}</b>
+      </div>
+      {counts?.length > 0 && (
+        <div className="counts">
+          {counts.map(([label, value]) => (
+            <div key={label}>
+              <b>{value}</b>
+              <small>{label}</small>
+            </div>
+          ))}
+        </div>
+      )}
+      {lines.map((line, i) => {
+        const at = line.indexOf('：');
+        return at > 0 && at <= 9 ? (
+          <div className="row field" key={i}>
+            <strong>{line.slice(0, at)}</strong>
+            <span className="grow">{line.slice(at + 1)}</span>
+          </div>
+        ) : (
+          <div key={i} className="row wide">
+            {line}
+          </div>
+        );
+      })}
+    </section>
+  );
+}
 function Board({ card }: { card: Card }) {
   switch (card.kind) {
     case 'help':
@@ -243,6 +296,8 @@ function Board({ card }: { card: Card }) {
       return <Guide admin={card.kind === 'panel'} />;
     case 'list':
       return <List {...card} />;
+    case 'report':
+      return <ReportView card={card} />;
     case 'rank':
       return <Ranking {...card} />;
     case 'applications':
@@ -261,7 +316,13 @@ function Board({ card }: { card: Card }) {
               </div>
             ))}
           </section>
-          {card.entries.length > 5 && <div className="tip">按钮对应前 5 人，其他申请请按序号发送指令。</div>}
+          {card.entries.length > 5 && (
+            <div className="tip">
+              按钮对应前 5 人。其余申请请按序号处理。
+              <br />
+              /群管同意 序号　/群管拒绝 序号 [理由]
+            </div>
+          )}
         </>
       );
     case 'verify':

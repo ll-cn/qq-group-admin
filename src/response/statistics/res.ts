@@ -1,5 +1,6 @@
 import { sendCard, sendList } from '@src/response/cards/send';
-import { rankRows, rank, panel, home } from '@src/response/cards/keyboard';
+import { profile } from '@src/response/cards/report';
+import { command, members, rankRows, rank, panel, home } from '@src/response/cards/keyboard';
 import { compat } from '@src/infrastructure/platform/fields';
 import { groupInfo } from '@src/infrastructure/platform/guild';
 import { memberInfo, mentions } from '@src/infrastructure/platform/members';
@@ -78,18 +79,18 @@ export async function speakBoard() {
   });
 }
 
+const dormantRows = [[1, 7, 30].map(n => command(n + '天', '/群管潜水榜 ' + n, true)), [rank, panel, home]];
 /** /群管潜水榜 [天数]：有发言记录但最近 N 天没说话的人 */
 export async function dormantBoard() {
   const gid = guildId();
   const days = boardDays(7);
   const rows = speakDormant(gid, days, 10);
-  if (!rows.length)
-    return sendList('潜水榜', '暂无记录', [`没有超过 ${days} 天没发言的人（只统计有发言记录的成员）。`], [[rank, panel, home]]);
+  if (!rows.length) return sendList('潜水榜', '暂无记录', [`没有超过 ${days} 天没发言的人（只统计有发言记录的成员）。`], dormantRows);
   await sendList(
     '潜水榜',
     `超过 ${days} 天未发言 · 仅统计有发言记录的成员`,
     rows.map((row, i) => `${i + 1}. ${nameCell(gid, row.userId)}   ·   累计 ${row.count} 次   ·   ${clockText(row.last)}`),
-    [[rank, panel, home]]
+    dormantRows
   );
 }
 
@@ -120,13 +121,12 @@ export async function whoIs() {
   const name = remote.UserName || remote.Nickname || remote.userName || remote.username || local || '';
   const role = remote.Role || remote.role || remote.member_role || '';
 
-  const lines = ['**成员信息**', '', `openid：${userId}`, `昵称：${name || '未知（本地没记录，接口也查不到）'}`];
-  if (role) lines.push(`群内角色：${role}`);
+  const lines: string[] = [];
   if (local && name && local !== name) lines.push(`本地记录的名字：${local}`);
   if (viaMention) lines.push('来源：消息里的 @ 提及');
   if (!info.ok) {
     lines.push('', `平台接口查询失败：${info.reason}`);
     lines.push('（成员信息接口是内邀白名单，没批时只能显示本地记录过的名字）');
   }
-  await reply(lines.join('\n'));
+  await profile(userId, name, role, lines, [[members, rank]]);
 }

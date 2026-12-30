@@ -50,9 +50,10 @@ async function render(card: Card, theme: 'qq' | 'harbor'): Promise<Buffer | null
 }
 
 type Options = {
-  card: Card;
+  card?: Card;
   rows: Rows;
   fallback: string;
+  buttonText?: string;
   mention?: string;
   caption?: string;
   // 必须保留按钮的验证题和审批操作不能降级成不可点击的图片。
@@ -68,7 +69,7 @@ function rejected(r: Receipt) {
   );
 }
 
-export async function sendCard({ card, rows, fallback, mention, caption, requireButtons, current }: Options) {
+export async function sendCard({ card, rows, fallback, buttonText, mention, caption, requireButtons, current }: Options) {
   const [ref] = useEvent();
   const event = ref.current;
   const [message] = useMessage(event);
@@ -88,19 +89,26 @@ export async function sendCard({ card, rows, fallback, mention, caption, require
   const markdownKeys = rules?.markdown?.buttonGroup === true && !rules.buttonGroup?.asText;
   const useMarkdown = rules?.image?.buttonGroup === false && markdownKeys;
   // 不给无法点击的验证题启动超时踢人流程。
-  if (card.kind === 'verify' && (rules?.buttonGroup?.asText || (rules?.image?.buttonGroup === false && !useMarkdown))) return [];
+  if (card?.kind === 'verify' && (rules?.buttonGroup?.asText || (rules?.image?.buttonGroup === false && !useMarkdown))) return [];
   const send = async (format: Format, withKeys = true, strict = false) => {
     if (current && !current()) return [];
     if (withKeys && rows.length) format.addButtonGroup(buttons);
     return message.send({ format, ...reply, ...(strict ? { strategy: 'strict' as const } : {}) });
   };
-  const text = () => {
+  const text = (body = fallback) => {
     if (!actor && event.Platform !== 'qq-bot') return send(Format.create().addText(fallback));
     const md = Format.createMarkdown();
     if (actor) md.addMention(actor, { belong: 'user' });
-    md.addContent((actor ? ' ' : '') + fallback);
-    return send(Format.create().addMarkdown(md));
+    md.addContent((actor ? ' ' : '') + body);
+    return send(Format.create().addMarkdown(md), true, qq);
   };
+  if (!card) {
+    if (qq && rules && !markdownKeys) return send(Format.create().addText(fallback), false);
+    const result = await text(qq && markdownKeys && buttonText ? buttonText : fallback);
+    if (qq && result?.length === 1 && rejected(result[0]) && result[0].code !== ResultCode.Ok)
+      return send(Format.create().addText(fallback), false);
+    return result;
+  }
   const image = await renderCard(card, event.Platform);
   if (!image) return text();
   const picture = () => {
@@ -122,7 +130,7 @@ export async function sendCard({ card, rows, fallback, mention, caption, require
     if (caption) md.addContent('\n' + caption);
     return Format.create().addMarkdown(md);
   };
-  const first = await send(useMarkdown ? markdownPicture() : picture(), true, useMarkdown);
+  const first = await send(useMarkdown ? markdownPicture() : picture(), true, qq);
   if (event.Platform !== 'qq-bot' || first?.length !== 1 || first[0].code === ResultCode.Ok || !rejected(first[0])) return first;
   // 仅在适配器明确告知尚未投递时重试。超时、部分成功和未知回执不补发。
   const reason = first[0].media?.reason;

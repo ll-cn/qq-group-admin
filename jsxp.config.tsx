@@ -5,33 +5,86 @@ function list(title: string, subtitle: string, ...lines: string[]): Card {
   return { kind: 'list', title, subtitle, lines };
 }
 export const samples: Record<string, Card> = {
-  members: list(
-    '群成员',
-    '序号可用于指定成员',
-    '群成员（已取 4 人）：',
-    '1. 小满 [群主]',
-    '2. 夏日来信 [管理]',
-    '3. 清风',
-    '4. 蓝鲸',
-    '要完整 openid 请发「/群成员 openid」'
-  ),
+  profile: {
+    kind: 'report',
+    title: '成员身份',
+    subtitle: 'OpenID 见消息正文，可直接复制',
+    name: '清风',
+    lines: ['群内角色：成员', '来源：消息里的 @ 提及']
+  },
+  self: { kind: 'report', title: '我的标识', subtitle: 'OpenID 见消息正文，可直接复制', name: '小满', lines: ['群内角色：管理员'] },
+  mute: {
+    kind: 'report',
+    title: '成员禁言',
+    subtitle: '生效校验：确认生效',
+    name: '海棠',
+    accent: 'orange',
+    lines: ['禁言时长：10 分钟', '解除时间：2026-12-30 17:30']
+  },
+  unmute: { kind: 'report', title: '解除禁言', subtitle: '生效校验：确认生效', name: '海棠', accent: 'green', lines: [] },
+  muteall: {
+    kind: 'report',
+    title: '全员禁言',
+    subtitle: '全群批量操作',
+    name: '已提交 36 位成员',
+    accent: 'red',
+    lines: ['限制时长：30 天']
+  },
+  unmuteall: {
+    kind: 'report',
+    title: '全员解禁',
+    subtitle: '全群批量操作',
+    name: '已提交 36 位成员',
+    accent: 'green',
+    lines: ['操作：解除发言限制']
+  },
+  ban: { kind: 'report', title: '拉黑成员', subtitle: '已移出并拉黑', name: '蓝鲸', accent: 'red', lines: [] },
+  unban: { kind: 'report', title: '解除拉黑', subtitle: '已解除拉黑', name: '蓝鲸', lines: [] },
+  kick: {
+    kind: 'report',
+    title: '移出成员',
+    subtitle: '部分完成',
+    name: '批量处理 · 3 人',
+    accent: 'red',
+    counts: [
+      ['成功', 2],
+      ['失败', 1]
+    ],
+    lines: ['成功：蓝鲸、星月', '失败：山风（权限不足）']
+  },
+  decision: { kind: 'report', title: '审批结果', subtitle: '已通过入群申请', name: '望舒', accent: 'green', lines: [] },
+  approval: {
+    kind: 'report',
+    title: '自动审批',
+    subtitle: '本群审批策略',
+    name: '自动审批已开启',
+    accent: 'green',
+    lines: ['手动审批权限：群主或机器人主人', '备注：自动接收']
+  },
+  release: { kind: 'report', title: '验证放行', subtitle: '已放行 · 验证流程结束', name: '海棠', accent: 'green', lines: [] },
+  cleanreport: {
+    kind: 'report',
+    title: '清理报告',
+    subtitle: '清理完成',
+    name: '30 天未发言',
+    counts: [
+      ['移出', 2],
+      ['失败', 0],
+      ['豁免', 1]
+    ],
+    lines: ['豁免原因：身份、入群或发言记录已变化']
+  },
+  members: list('群成员', '序号可用于指定成员', '群成员（已取 4 人）：', '1. 小满 [群主]', '2. 夏日来信 [管理]', '3. 清风', '4. 蓝鲸'),
   muted: list('禁言状态', '当前群聊限制', '全员：未开启', '成员禁言（2 人）：', '· 清风 剩 2 分钟', '· 星海 剩 1 小时'),
   blocked: list('黑名单', '已拉黑成员', '黑名单（2 人）：', '· 山风', '· 月影'),
-  policy: list(
-    '自动群管',
-    '当前群聊策略',
-    '自动群管：开',
-    '违禁词：3 个',
-    '刷屏阈值：10 秒内超过 8 条',
-    '发送「/群管开关 开」或「/群管开关 关」切换。'
-  ),
-  words: list('违禁词', '共 3 个', '代刷、招代理、加群领券', '添加：/群管违禁词 添加 关键词', '删除：/群管违禁词 删除 关键词'),
+  policy: list('自动群管', '当前群聊策略', '自动群管：开', '违禁词：3 个', '刷屏阈值：10 秒内超过 8 条'),
+  words: list('违禁词', '共 3 个', '代刷、招代理、加群领券'),
   flood: list(
     '刷屏设置',
     '自动群管规则',
     '当前刷屏规则：10 秒内超过 8 条 → 禁言 10 分钟',
     '违禁词命中 → 禁言 1 小时',
-    '修改：/群管刷屏设置 <窗口秒> <条数> [禁言秒]'
+    '参数顺序：窗口秒数、条数、禁言秒数（可选）'
   ),
   status: list(
     '验证状态',
@@ -41,15 +94,7 @@ export const samples: Record<string, Card> = {
     '正在验证（1 人）：',
     '· 清风 剩 2 分钟，还有 3 次机会'
   ),
-  settings: list(
-    '进群验证',
-    '本群验证设置',
-    '进群验证：开',
-    '延迟发送 3 秒｜到期前提醒：60 秒',
-    '验证期间禁言：关｜群管理跳过验证：是',
-    '切换：/群管开启验证 或 /群管关闭验证',
-    '测试：/群管重新验证 @他　/群管绕过验证 @他　/群管验证状态'
-  ),
+  settings: list('进群验证', '本群验证设置', '进群验证：开', '延迟发送 3 秒｜到期前提醒：60 秒', '验证期间禁言：关｜群管理跳过验证：是'),
   notice: list('新的入群申请', '请核对申请信息后再操作', '昵称：清风', '验证信息：想加入交流小组', '来源：主动申请'),
   dormant: list(
     '潜水榜',
@@ -60,8 +105,8 @@ export const samples: Record<string, Card> = {
   silent: list('未发言成员', '30 天未发言', '共 1 人', '1. 海棠（ABC123…）入群 2026-08-12'),
   cleanup: list(
     '清理预览',
-    '尚未执行 · 请核对名单后手动确认\n/群管确认清理30天未发言的人',
-    '准备清理30 天未发言的成员：1 人（尚未执行）',
+    '请核对名单后手动确认',
+    '准备清理30 天未发言的成员（尚未执行）',
     '共 1 人',
     '1. 海棠（ABC123…）入群 2026-08-12'
   ),
@@ -76,7 +121,7 @@ export const samples: Record<string, Card> = {
   requests: {
     kind: 'applications',
     title: '入群申请',
-    subtitle: '待处理 2 人\n/群管同意 序号 ｜ /群管拒绝 序号 [理由]',
+    subtitle: '待处理 2 人',
     entries: [
       { name: '望舒', source: '主动申请', detail: '希望加入学习小组' },
       { name: '清风', source: '被邀请', detail: '新朋友' }

@@ -1,3 +1,5 @@
+import { profile } from '@src/response/cards/report';
+import { rank, home } from '@src/response/cards/keyboard';
 import { reply } from '@src/infrastructure/platform/message';
 import { event } from '@src/services/context';
 /** ==================== 自助查询 ==================== */
@@ -6,5 +8,6 @@ import { event } from '@src/services/context';
 export async function myOpenid() {
   const uid = String(event()?.UserId ?? '');
   if (!uid) return reply('暂时拿不到你的 openid，稍后再试。');
-  await reply(`你的 openid：\n${uid}\n（发出来可以定位问题，也可以直接贴给管理员）`);
+  const evt = event();
+  await profile(uid, evt.UserName, evt.Role, [], [[rank, home]], true, evt.UserAvatar);
 }
