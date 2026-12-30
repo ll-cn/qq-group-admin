@@ -5,6 +5,11 @@
 
 configVersion: 1
 
+# 兼容带前缀的旧指令（如 /禁言）。无前缀旧词（如 同意）另行控制。
+command:
+  legacyAliases: true
+  allowBareLegacy: false
+
 # 默认禁言时长（秒）
 defaultMuteSeconds: 600
 
@@ -20,7 +25,7 @@ memberCacheSeconds: 600
 # 群成员列表最多翻几页（每页 30 人）。白名单机器人才能用，否则会报 11253
 memberMaxPages: 4
 
-# 自动群管：每个群可用「#群管开关」单独开关，这里只是各群的初始默认值
+# 自动群管：每个群可用「/群管开关」单独开关，这里只是各群的初始默认值
 auto:
   enabled: false
   floodSeconds: 10
@@ -84,7 +89,7 @@ welcome:
   enabled: true
   # 是否 @ 新成员（走 markdown 消息，需要机器人有 markdown 能力）
   mention: true
-  text: "欢迎 {user} 加入本群，可以发 /帮助 查看机器人功能"
+  text: "欢迎 {user} 加入本群，可以发 /群管帮助 查看群管功能"
 
 # 退群通知（默认关闭；{user} 会替换成成员昵称）
 # 官方事件不带昵称，昵称取自该成员平时在群里发消息时的记录，查不到显示「某位群友」
@@ -93,7 +98,7 @@ leave:
   text: "{user} 退出了群聊"
 
 # 进群验证（默认关闭）。打开后新人入群要在限定时间内答对算式，否则移出
-# 全局 enabled 是默认值，openGroups 里的群无视它一律开启；单个群也可用「#开启验证」「#关闭验证」单独切换
+# 全局 enabled 是默认值，openGroups 里的群无视它一律开启；单个群也可用「/群管开启验证」「/群管关闭验证」单独切换
 verify:
   # 全局默认开启
   enabled: false
@@ -130,7 +135,7 @@ verify:
   #   {progress} 已点数量    {total}  需点总数
   # 换行用 \n
   choicePrompt: "欢迎 {user} 加入本群！\n为了确认你不是机器人，请在「{time}」内依次点出：{answer}。\n\n{title}"
-  successText: "验证通过，欢迎 {user} 加入本群，可以发 /帮助 查看机器人功能"
+  successText: "验证通过，欢迎 {user} 加入本群，可以发 /群管帮助 查看群管功能"
   timeoutText: "还没点完验证字符，先把位置腾出来，请重新申请入群。"
   failKickText: "连续点错，已移出群聊，请重新申请入群。"
   remindText: "还有 {left} 秒，请依次点出：{answer}"

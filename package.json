@@ -1,7 +1,7 @@
 {
   "name": "qq-group-admin",
-  "version": "1.13.10",
-  "description": "QQ 官方机器人群管：禁言 / 全员禁言 / 踢人 / 黑名单 / 自动群管",
+  "version": "1.13.11",
+  "description": "QQ官方机器人群管",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -16,6 +16,7 @@
     "dist",
     "config/default_config",
     "README.md",
+    "TDESIGN-NOTICE.md",
     "LICENSE",
     ".gitignore"
   ],
@@ -39,5 +40,22 @@
   },
   "engines": {
     "node": ">=18"
-  }
+  },
+  "scripts": {
+    "build-fe": "node scripts/build-panel.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src frontend scripts test",
+    "test": "npm run typecheck && npm run lint && npm run build && node --test test/*.test.mjs",
+    "view": "npx lvy app.ts --jsxp"
+  },
+  "dependencies": {
+    "yaml": "^2.8.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "jsxp": "1.4.0"
+  },
+  "peerDependencies": {
+    "alemonjs": "^2.1.130"
+  },
+  "gitHead": "c201e1c36260d3e7af436b5351d9f99c58c81a83"
 }

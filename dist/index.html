@@ -87,6 +87,21 @@
 
   <div id="panel" style="display:none">
     <div class="card">
+      <h2>旧指令兼容</h2>
+      <p class="desc">推荐使用 /群管禁言、/群管同意 等完整指令。下方设置不影响完整指令和历史回调按钮。</p>
+      <div class="row">
+        <label>兼容旧指令</label>
+        <label class="switch"><input type="checkbox" data-f="command.legacyAliases" /><i></i></label>
+        <span class="hint">允许 /禁言、#同意 等旧写法。与其他插件冲突时可关闭。</span>
+      </div>
+      <div class="row">
+        <label>允许无前缀旧指令</label>
+        <label class="switch"><input type="checkbox" data-f="command.allowBareLegacy" /><i></i></label>
+        <span class="hint">仅在兼容旧指令时生效。开启后普通聊天中的「同意」也可能触发审批。</span>
+      </div>
+    </div>
+
+    <div class="card">
       <h2>禁言与成员</h2>
       <div class="row">
         <label>默认禁言时长（秒）</label><input type="number" data-f="defaultMuteSeconds" min="0" />
@@ -110,7 +125,7 @@
 
     <div class="card">
       <h2>自动群管（各群初始默认值）</h2>
-      <p class="desc">每个群可用「#群管开关」单独开关；管理员发言永远豁免</p>
+      <p class="desc">每个群可用「/群管开关」单独开关；管理员发言永远豁免</p>
       <div class="row">
         <label>默认开启</label>
         <label class="switch"><input type="checkbox" data-f="auto.enabled" /><i></i></label>
@@ -151,7 +166,7 @@
           <option value="admin">群主 + 管理员 + 机器人主人</option>
           <option value="owner">仅群主 + 机器人主人</option>
         </select>
-        <span class="hint">同时作用于按钮和「#同意 / #拒绝」指令；其他人点了会被拒绝</span>
+        <span class="hint">同时作用于按钮和「/群管同意、/群管拒绝」指令；其他人点了会被拒绝</span>
       </div>
       <div class="row">
         <label>通知文案</label>
@@ -184,7 +199,7 @@
 
     <div class="card">
       <h2>进群验证</h2>
-      <p class="desc">新人入群后要在限定时间内点出指定字符，否则移出。默认关闭；也可以单群开启「#开启验证」</p>
+      <p class="desc">新人入群后要在限定时间内点出指定字符，否则移出。默认关闭；也可以单群开启「/群管开启验证」</p>
       <div class="row">
         <label>全局默认开启</label>
         <label class="switch"><input type="checkbox" data-f="verify.enabled" /><i></i></label>
@@ -259,7 +274,7 @@
       <div class="row">
         <label>expose 写接口</label>
         <label class="switch"><input type="checkbox" data-f="expose.writes" /><i></i></label>
-        <span class="hint">默认开启：其它插件或 AI 可以直接调用禁言/踢人等写操作。不想给这个权限就关掉（读接口不受影响）</span>
+        <span class="hint">默认开启：其它插件或 AI 可以直接调用禁言、踢人等写操作。不想给这个权限就关掉（读接口不受影响）</span>
       </div>
     </div>
 
