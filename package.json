@@ -2,15 +2,9 @@
   "name": "qq-group-admin",
   "version": "1.13.10",
   "description": "QQ官方机器人群管",
+  "license": "MIT",
   "type": "module",
   "main": "lib/index.js",
-  "exports": {
-    ".": {
-      "import": "./lib/index.js",
-      "require": "./lib/index.js"
-    },
-    "./package": "./package.json"
-  },
   "files": [
     "lib",
     "dist",
@@ -20,54 +14,61 @@
     "LICENSE",
     ".gitignore"
   ],
+  "exports": {
+    ".": {
+      "import": "./lib/index.js",
+      "require": "./lib/index.js"
+    },
+    "./package": "./package.json"
+  },
+  "scripts": {
+    "view": "npx lvy app.ts --jsxp",
+    "build": "lvy build && node scripts/build-panel.mjs",
+    "build-fe": "node scripts/build-panel.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run typecheck && npm run lint && npm run build && node --test test/*.test.mjs",
+    "lint": "eslint src frontend scripts test",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@alemonjs/qq-bot": "2.1.64",
+    "@types/node": "26.6.5",
+    "@types/react": "19.3.4",
+    "alemonjs": "2.1.150",
+    "eslint": "9.39.5",
+    "lvyjs": "0.4.0",
+    "prettier": "3.9.10",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "typescript-eslint": "8.72.0"
+  },
   "keywords": [
     "alemonjs",
     "alemon",
     "qq-bot",
     "群管"
   ],
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/ll-cn/qq-group-admin.git"
-  },
-  "homepage": "https://github.com/ll-cn/qq-group-admin",
-  "bugs": "https://github.com/ll-cn/qq-group-admin/issues",
-  "license": "MIT",
   "alemonjs": {
     "web": {
       "root": "dist"
     }
   },
+  "bugs": "https://github.com/ll-cn/qq-group-admin/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ll-cn/qq-group-admin.git"
+  },
+  "homepage": "https://github.com/ll-cn/qq-group-admin",
   "engines": {
     "node": ">=18"
   },
-  "scripts": {
-    "build": "lvy build && node scripts/build-panel.mjs",
-    "build-fe": "node scripts/build-panel.mjs",
-    "typecheck": "tsc --noEmit",
-    "lint": "eslint src frontend scripts test",
-    "test": "npm run typecheck && npm run lint && npm run build && node --test test/*.test.mjs",
-    "prepack": "npm run build",
-    "view": "npx lvy app.ts --jsxp"
-  },
+  "packageManager": "yarn@1.22.22",
   "dependencies": {
-    "yaml": "^2.8.2",
+    "jsxp": "1.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "jsxp": "1.5.1"
+    "yaml": "^2.8.2"
   },
   "peerDependencies": {
     "alemonjs": "^2.1.130"
-  },
-  "devDependencies": {
-    "alemonjs": "2.1.148",
-    "lvyjs": "0.4.0",
-    "typescript": "npm:@typescript/typescript6@6.0.2",
-    "@types/node": "26.6.5",
-    "eslint": "9.39.5",
-    "typescript-eslint": "8.72.0",
-    "prettier": "3.9.10",
-    "@types/react": "19.3.4",
-    "@alemonjs/qq-bot": "2.1.63"
   }
 }

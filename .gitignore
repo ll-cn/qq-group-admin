@@ -9,3 +9,10 @@ alemon.config.yaml
 /lib/
 /dist/
 /artifacts/
+
+# Local development
+.env
+.env.local
+.eslintcache
+.cache/
+coverage/
