@@ -88,16 +88,11 @@
   <div id="panel" style="display:none">
     <div class="card">
       <h2>旧指令兼容</h2>
-      <p class="desc">推荐使用 /群管禁言、/群管同意 等完整指令。下方设置不影响完整指令和历史回调按钮。</p>
+      <p class="desc">所有指令必须以半角 / 开头。推荐使用 /群管禁言、/群管同意 等完整指令。下方设置不影响完整指令和历史回调按钮。</p>
       <div class="row">
         <label>兼容旧指令</label>
         <label class="switch"><input type="checkbox" data-f="command.legacyAliases" /><i></i></label>
-        <span class="hint">允许 /禁言、#同意 等旧写法。与其他插件冲突时可关闭。</span>
-      </div>
-      <div class="row">
-        <label>允许无前缀旧指令</label>
-        <label class="switch"><input type="checkbox" data-f="command.allowBareLegacy" /><i></i></label>
-        <span class="hint">仅在兼容旧指令时生效。开启后普通聊天中的「同意」也可能触发审批。</span>
+        <span class="hint">允许 /禁言、/同意 等旧写法。与其他插件冲突时可关闭。</span>
       </div>
     </div>
 
