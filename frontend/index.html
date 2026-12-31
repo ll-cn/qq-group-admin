@@ -15,13 +15,6 @@
   </header>
   <p class="sub">改动保存后即时生效，不需要重启机器人。<span class="stat" id="stat"></span></p>
 
-  <div id="tokenBox">
-    <div class="row" style="margin: 0;">
-      <label>面板口令</label>
-      <input type="password" id="tokenInput" placeholder="config.yaml 里的 web.token" />
-      <button class="ghost" id="tokenBtn" style="border:1px solid var(--line);border-radius:8px;padding:7px 14px;cursor:pointer;">进入</button>
-    </div>
-  </div>
 
   <div id="panel" style="display:none">
     <div class="card">
@@ -199,11 +192,7 @@
     </div>
 
     <div class="card">
-      <h2>网页面板</h2>
-      <div class="row">
-        <label>访问口令</label><input type="text" data-f="web.token" placeholder="留空 = 不校验" />
-        <span class="hint">这个面板和 alemon 的接口一样暴露在 serverPort 端口上，机器人不在本机时建议设一个口令</span>
-      </div>
+      <h2>插件调用权限</h2>
       <div class="row">
         <label>expose 写接口</label>
         <label class="switch"><input type="checkbox" data-f="expose.writes" /><i></i></label>

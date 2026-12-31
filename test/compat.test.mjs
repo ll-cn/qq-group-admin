@@ -14,8 +14,8 @@ const adapter = new URL('framework.mjs', import.meta.url).href;
 const yaml = import.meta.resolve('yaml');
 const hooks = registerHooks({
   resolve(name, ctx, next) {
-    if (ctx.parentURL?.startsWith(dir) && ['alemonjs', 'yaml'].includes(name))
-      return { shortCircuit: true, url: name === 'alemonjs' ? adapter : yaml };
+    if (ctx.parentURL?.startsWith(dir) && ['alemonjs', 'alemonjs/panel', 'yaml'].includes(name))
+      return { shortCircuit: true, url: name === 'yaml' ? yaml : adapter };
     return next(name, ctx);
   }
 });
@@ -145,7 +145,7 @@ test('legacy YAML, group overrides, nickname, roles and speak survive disposal a
   assert.deepEqual(groups.getGroup('g').auto.words, ['保留']);
   assert.equal(groups.getGroup('g').verify.enabled, false);
 });
-test('all five panel endpoints, token check and pass-through', async () => {
+test('all five panel endpoints, framework session check and pass-through', async () => {
   const api = koaRouter.routes();
   config.saveConfig({ web: { token: 'test' } });
   for (const [method, path] of baseline.routes) {
@@ -158,9 +158,11 @@ test('all five panel endpoints, token check and pass-through', async () => {
           : { defaultMuteSeconds: 200, command: { legacyAliases: false, allowBareLegacy: true } }
       }
     };
+    ctx.get = () => 'test';
+    ctx.query = { token: 'test' };
     await api(ctx);
     assert.equal(ctx.status, 401);
-    ctx.get = () => 'test';
+    ctx.authenticated = true;
     await api(ctx);
     assert.equal(ctx.status, 200);
   }

@@ -52,9 +52,6 @@ export const DEFAULTS = {
     failKickText: '连续点错，已移出群聊，请重新申请入群。',
     remindText: '还有 {left} 秒，请依次点出：{answer}'
   },
-  web: {
-    token: ''
-  },
   expose: {
     writes: true
   }
@@ -83,6 +80,7 @@ export function normalize(raw): AdminConfig {
   const auto = raw?.auto ?? {};
   const joinRequest = raw?.joinRequest ?? {};
   const base = merge(DEFAULTS, raw);
+  delete base.web;
   base.configVersion = positive(base.configVersion, 1);
   base.maxMuteSeconds = Math.max(60, Math.min(positive(base.maxMuteSeconds, 2592000), 2592000));
   base.command = {
@@ -151,9 +149,6 @@ export function normalize(raw): AdminConfig {
     remindText: typeof verify.remindText === 'string' ? verify.remindText : defaults.remindText
   };
   base.verify.choiceTargets = Math.min(base.verify.choiceTargets, Math.max(1, base.verify.choiceCount - 2));
-  base.web = {
-    token: typeof base.web?.token === 'string' ? base.web.token.trim() : ''
-  };
   base.expose = {
     writes: base.expose?.writes !== false
   };

@@ -65,3 +65,9 @@ export const useGuild = () => [
     muteState: action('muteState', { members: [] })
   }
 ];
+
+export function requirePanelSession(ctx) {
+  if (!ctx.authenticated) throw Object.assign(new Error('请重新登录管理面板'), { status: 401 });
+}
+
+export function registerPanelRoutes() {}

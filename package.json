@@ -35,7 +35,7 @@
     "@alemonjs/qq-bot": "2.1.64",
     "@types/node": "26.6.5",
     "@types/react": "19.3.4",
-    "alemonjs": "2.1.150",
+    "alemonjs": "2.2.0",
     "eslint": "9.39.5",
     "lvyjs": "0.4.0",
     "prettier": "3.9.10",
@@ -70,6 +70,6 @@
     "yaml": "^2.8.2"
   },
   "peerDependencies": {
-    "alemonjs": "^2.1.130"
+    "alemonjs": "^2.2.0"
   }
 }

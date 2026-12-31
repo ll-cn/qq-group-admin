@@ -1,4 +1,4 @@
-import { DATA_DIR, getConfig } from '@src/app/config';
+import { DATA_DIR } from '@src/app/config';
 import { pendingCount } from '@src/features/verification/session';
 import { countNames } from '@src/infrastructure/storage/nickname';
 import { PLUGIN_NAME, VERSION } from '@src/shared/version';
@@ -43,7 +43,6 @@ const BOOL_FIELDS = [
 const STRING_FIELDS = [
   'welcome.text',
   'leave.text',
-  'web.token',
   'joinRequest.approval',
   'verify.choicePrompt',
   'verify.successText',
@@ -124,17 +123,6 @@ export async function readBody(ctx) {
   } catch {
     throw new Error('请求体不是合法 JSON');
   }
-}
-
-export function tokenOk(ctx) {
-  const token = getConfig().web.token;
-  if (!token) return true;
-  const header = String(ctx.get?.('x-panel-token') ?? '');
-  const given = header || String(ctx.query?.token ?? '');
-  if (given.length !== token.length) return false;
-  let diff = 0;
-  for (let i = 0; i < token.length; i += 1) diff |= token.charCodeAt(i) ^ given.charCodeAt(i);
-  return diff === 0;
 }
 
 export async function sendStatus(ctx) {

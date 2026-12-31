@@ -11,7 +11,7 @@ import { Playwright, BrowserManager, closeRenderers } from 'jsxp';
 const { handleFrameworkAction } = await import(new URL('./framework-actions.js', import.meta.resolve('@alemonjs/qq-bot')));
 const dir = realpathSync(mkdtempSync(join(tmpdir(), 'group-admin-card-')));
 const base = pathToFileURL(dir + '/').href;
-const external = new Map(['jsxp', 'alemonjs', 'react', 'yaml'].map(name => [name, import.meta.resolve(name)]));
+const external = new Map(['jsxp', 'alemonjs', 'alemonjs/panel', 'react', 'yaml'].map(name => [name, import.meta.resolve(name)]));
 // 保留每种真实请求的首份输入，同一数据交给另一主题复核，不替换 JSXP 渲染。
 writeFileSync(
   join(dir, 'observe.mjs'),

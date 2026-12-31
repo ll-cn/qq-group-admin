@@ -53,10 +53,6 @@
   .actions button:disabled { opacity: .6; cursor: default; }
   #msg { margin-left: 12px; font-size: 13px; }
   #msg.ok { color: var(--ok); } #msg.err { color: var(--err); }
-  #tokenBox {
-    display: none; background: #fff7ed; border: 1px solid #fdba74; border-radius: 12px;
-    padding: 16px 18px; margin-bottom: 14px;
-  }
   .stat { display: flex; gap: 18px; flex-wrap: wrap; }
   .stat span { color: var(--muted); font-size: 12px; }
   .stat b { color: var(--text); font-weight: 600; }

@@ -253,7 +253,7 @@ leave:
 http://<机器人地址>:<serverPort>/apps/qq-group-admin/
 ```
 
-`serverPort` 就是 `alemon.config.yaml` 里的那个（默认 18110）。页面上可以改所有配置，保存即时生效，不用重启。默认没有口令，建议设 `web.token`。
+`serverPort` 就是 `alemon.config.yaml` 里的那个（默认 18110）。页面上可以改所有配置，保存即时生效，不用重启。使用 ALemonJS 2.2.0 起的控制台登录会话。
 
 也可以手改 `config/config.yaml`，以及群级数据 `data/groups/<group_openid>.json`。
 
@@ -305,4 +305,4 @@ if (provider) {
 
 保留插件根目录的 `config/config.yaml`、`data/groups/*.json`、`data/nickname.json`、`data/roles.json` 和 `data/speak.json`。沿用原目录时无需导入或改名。更换安装目录前先停用旧实例并备份上述文件，再将其恢复到新插件的相同相对路径。待验证会话、审批序号和待确认清理任务仍只保存在内存中。
 
-聊天指令和审批按钮根据当前用户身份鉴权。Expose 写入仍由 `expose.writes` 控制，默认开启，调用方负责授权。面板口令 `web.token` 为空时插件不额外校验口令。
+聊天指令和审批按钮根据当前用户身份鉴权。Expose 写入仍由 `expose.writes` 控制，默认开启，调用方负责授权。旧版面板口令已停用。

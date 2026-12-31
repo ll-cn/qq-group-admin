@@ -1,25 +1,14 @@
-  const TOKEN_KEY = 'qq-group-admin.panel-token'
-  let token = ''
-  const params = new URLSearchParams(location.search)
-  if (params.get('token')) {
-    token = params.get('token')
-    localStorage.setItem(TOKEN_KEY, token)
-    location.replace(location.pathname)
-  } else {
-    token = localStorage.getItem(TOKEN_KEY) || ''
-  }
-
   const $ = (sel) => document.querySelector(sel)
   const fields = [...document.querySelectorAll('[data-f]')]
   const val = (f) => fields.find((el) => el.dataset.f === f)
 
   function headers() {
-    const h = { 'Content-Type': 'application/json' }
-    if (token) h['x-panel-token'] = token
-    return h
+    return { 'Content-Type': 'application/json' }
   }
   async function api(path, options) {
     const res = await fetch(path, { headers: headers(), ...options })
+    if (res.status === 401) return { code: 401, message: '请返回框架控制台重新登录' }
+    if (res.status === 403) return { code: 403, message: '当前账号无权执行此操作' }
     const json = await res.json().catch(() => ({ code: res.status, message: '响应解析失败' }))
     return { status: res.status, ...json }
   }
@@ -73,13 +62,11 @@
     try {
       const res = await api('./api/status')
       if (res.status === 401 || res.code === 401) {
-        $('#tokenBox').style.display = 'block'
-        $('#tokenInput').focus()
+        $('#stat').textContent = '请返回框架控制台重新登录'
         return
       }
       if (res.code !== 200) {
-        $('#tokenBox').style.display = 'block'
-        $('#tokenInput').parentElement.querySelector('label').textContent = `加载失败：${res.message}`
+        $('#stat').textContent = `加载失败：${res.message}`
         return
       }
       data = res.data
@@ -97,13 +84,6 @@
     loadDenied()
   }
 
-  $('#tokenBtn').addEventListener('click', () => {
-    token = $('#tokenInput').value.trim()
-    localStorage.setItem(TOKEN_KEY, token)
-    boot()
-  })
-
-
   $('#save').addEventListener('click', async (event) => {
     const btn = event.target
     btn.disabled = true
@@ -114,7 +94,7 @@
         fill(res.data.config)
         setMsg(true, res.message)
       } else if (res.status === 401 || res.code === 401) {
-        setMsg(false, '口令不对，请刷新页面重新输入')
+        setMsg(false, '请返回框架控制台重新登录')
       } else {
         setMsg(false, `保存失败：${res.message}`)
       }

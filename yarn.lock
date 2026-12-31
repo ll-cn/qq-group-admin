@@ -1080,10 +1080,9 @@ ajv@^6.14.0:
     json-schema-traverse "^0.4.1"
     uri-js "^4.2.2"
 
-alemonjs@2.1.150:
-  version "2.1.150"
-  resolved "https://registry.npmjs.org/alemonjs/-/alemonjs-2.1.150.tgz#0ac47d9a3480f977e65994a182de77acc18cfda5"
-  integrity sha512-TkLBqR6PBUMrVKa6y6be5gWqBLczBs9uFhPRdwJAG9Zz8O4N1mGuI0SEzqrTJOutJVIQduOu9VGzdt4uqg5gdQ==
+alemonjs@2.2.0:
+  version "2.2.0"
+  resolved "file:./e573059b5072009d3c09dc42803ee1887f8b00816b0d41a147353b759c4e4188.tgz#a0f854d7bf76a6f3ff494e37398d2c82e639aa6d"
   dependencies:
     "@koa/cors" "^5.0.0"
     "@napi-rs/canvas" "0.1.80"
