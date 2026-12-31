@@ -54,7 +54,7 @@
     "yaml": "^2.8.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "jsxp": "1.4.0"
+    "jsxp": "1.5.1"
   },
   "peerDependencies": {
     "alemonjs": "^2.1.130"

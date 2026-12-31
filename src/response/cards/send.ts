@@ -31,7 +31,7 @@ async function render(card: Card, theme: 'qq' | 'harbor'): Promise<Buffer | null
       const image = await renderComponentIsHtmlToBuffer(
         View,
         { card, theme },
-        { playwright: { context: { viewport: { width: 1000, height: 420 }, deviceScaleFactor: 1 }, waitForFonts: true } }
+        { shotium: { viewport: { width: 1000, height: 420 } } }
       );
       return Buffer.isBuffer(image) && image.length ? image : null;
     };
@@ -122,10 +122,7 @@ export async function sendCard({ card, rows, fallback, buttonText, mention, capt
     if (!media) return picture();
     const md = Format.createMarkdown();
     if (actor) md.addMention(actor, { belong: 'user' });
-    const size =
-      image.length >= 24 && image.toString('ascii', 1, 4) === 'PNG'
-        ? { width: image.readUInt32BE(16), height: image.readUInt32BE(20) }
-        : undefined;
+    const size = cardSize(image);
     md.addImage(media.create({ data: image.toString('base64') }), size);
     if (caption) md.addContent('\n' + caption);
     return Format.create().addMarkdown(md);
@@ -157,4 +154,19 @@ export async function sendCard({ card, rows, fallback, buttonText, mention, capt
 }
 export function sendList(title: string, subtitle: string, lines: string[], rows: Rows) {
   return sendCard({ card: { kind: 'list', title, subtitle, lines }, rows, fallback: [title, ...lines].join('\n') });
+}
+
+// QQ Markdown 需要实际像素尺寸。WebP 的三种数据块使用不同的尺寸编码。
+function cardSize(image: Buffer) {
+  if (image.length < 24) return;
+  if (image.toString('ascii', 1, 4) === 'PNG') return { width: image.readUInt32BE(16), height: image.readUInt32BE(20) };
+  if (image.toString('ascii', 0, 4) !== 'RIFF' || image.toString('ascii', 8, 12) !== 'WEBP') return;
+  const chunk = image.toString('ascii', 12, 16);
+  if (chunk === 'VP8L' && image.length >= 25) {
+    const bits = image.readUInt32LE(21);
+    return { width: (bits & 0x3fff) + 1, height: ((bits >>> 14) & 0x3fff) + 1 };
+  }
+  if (image.length < 30) return;
+  if (chunk === 'VP8X') return { width: image.readUIntLE(24, 3) + 1, height: image.readUIntLE(27, 3) + 1 };
+  if (chunk === 'VP8 ') return { width: image.readUInt16LE(26) & 0x3fff, height: image.readUInt16LE(28) & 0x3fff };
 }

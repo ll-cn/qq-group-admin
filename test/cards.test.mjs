@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { registerHooks } from 'node:module';
 import { getConfig, ResultCode, createResult } from 'alemonjs';
 import { createTestApp } from 'alemonjs/testing';
-import { Playwright } from 'jsxp';
+import { Playwright, BrowserManager, closeRenderers } from 'jsxp';
 const { handleFrameworkAction } = await import(new URL('./framework-actions.js', import.meta.resolve('@alemonjs/qq-bot')));
 const dir = realpathSync(mkdtempSync(join(tmpdir(), 'group-admin-card-')));
 const base = pathToFileURL(dir + '/').href;
@@ -34,17 +34,14 @@ const hooks = registerHooks({
     return next(name, ctx);
   }
 });
-const instances = new Set(),
-  start = Playwright.prototype.start;
-Playwright.prototype.start = function (...args) {
-  instances.add(this);
-  return start.apply(this, args);
-};
 const layouts = [];
-const withPage = Playwright.prototype.withPage;
-Playwright.prototype.withPage = function (html, options, render) {
-  return withPage.call(this, html, options, async page => {
-    const png = await render(page);
+const inspector = new Playwright();
+const originalRender = BrowserManager.prototype.render;
+// 用真实输出检查格式和高度，独立浏览器只负责 DOM 溢出与文字断言。
+BrowserManager.prototype.render = async function (html, options) {
+  const webp = await originalRender.call(this, html, options);
+  assert.equal(webp.toString('ascii', 8, 16), 'WEBPVP8 ');
+  await inspector.withPage(html, { playwright: { context: { viewport: { width: 1000, height: 420 } } } }, async page => {
     layouts.push(
       await page.locator('body').evaluate(body => ({
         title: body.querySelector('h1').innerText,
@@ -64,17 +61,17 @@ Playwright.prototype.withPage = function (html, options, render) {
           .map(el => el.className || el.tagName)
       }))
     );
-    layouts.at(-1).height = png.readUInt32BE(20);
-    return png;
+    layouts.at(-1).height = webp.readUInt16LE(28) & 0x3fff;
   });
+  return webp;
 };
 const app = createTestApp({ timeoutMs: 25000 });
 after(async () => {
   await app.dispose();
   getConfig().dispose();
-  Playwright.prototype.start = start;
-  Playwright.prototype.withPage = withPage;
-  for (const renderer of instances) await renderer.close();
+  BrowserManager.prototype.render = originalRender;
+  await closeRenderers();
+  await inspector.close();
   hooks.deregister();
   rmSync(dir, { recursive: true, force: true });
 });
@@ -91,7 +88,7 @@ const uploads = [],
   attempts = [];
 const upload = async (_, body) => {
   const png = Buffer.from(body.file_data, 'base64');
-  uploads.push([png.toString('ascii', 1, 4), png.readUInt32BE(16), png.readUInt32BE(20)]);
+  uploads.push([png.toString('ascii', 8, 12), png.readUInt16LE(26) & 0x3fff, png.readUInt16LE(28) & 0x3fff]);
   return { file_info: 'card' };
 };
 const routeButtons = new Map();
@@ -209,7 +206,7 @@ function validate(body, label) {
   assert.equal(posts.length, 1, label);
   assert.equal(attempts.length, 1, label);
   assert.equal(uploads.length, 1, label);
-  assert.equal(uploads[0][0], 'PNG');
+  assert.equal(uploads[0][0], 'WEBP');
   assert.equal(uploads[0][1], 1000);
   if (nativeImage) {
     assert.equal(body.msg_type, 7);
@@ -231,7 +228,7 @@ function validate(body, label) {
   console.info(label, uploads[0].slice(1).join('x'), rows.map(r => r.buttons.length).join('+'));
   return rows.flatMap(r => r.buttons.map(b => b.action));
 }
-test('real help PNG and keyboard share the same QQ group and C2C post', async () => {
+test('real help WEBP and keyboard share the same QQ group and C2C post', async () => {
   for (const mode of ['groupMessage', 'privateMessage']) {
     const actions = validate(await dispatch('/群管帮助', mode, { Role: 'member' }), mode);
     assert.ok(uploads[0][2] < 2200);
@@ -713,7 +710,7 @@ test('every emitted command button resolves to a canonical route with its declar
     assert.equal(a.enter, !input, data);
   }
 });
-test('long content stays inside the PNG and the last entry remains visible', async () => {
+test('long content stays inside the WEBP and the last entry remains visible', async () => {
   const { renderCard } = await load('response/cards/send');
   const long = '测试昵称' + 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.repeat(3);
   const list = (title, lines) => ({ kind: 'list', title, subtitle: '边界检查', lines });
@@ -748,7 +745,7 @@ test('long content stays inside the PNG and the last entry remains visible', asy
     }
   ]) {
     const png = await renderCard(card, 'qq-bot');
-    assert.equal(png?.readUInt32BE(16), 1000, card.title);
+    assert.equal(png.readUInt16LE(26) & 0x3fff, 1000, card.title);
     const layout = layouts.at(-1);
     assert.ok(layout.text.replace(/\s/g, '').includes(long), card.title);
     if (card.title === '违禁词') assert.deepEqual(layout.words, card.words);
