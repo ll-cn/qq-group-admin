@@ -1,6 +1,6 @@
 {
   "name": "qq-group-admin",
-  "version": "1.13.15",
+  "version": "1.13.16",
   "description": "QQ官方机器人群管",
   "license": "MIT",
   "type": "module",
@@ -22,6 +22,7 @@
     "./package": "./package.json"
   },
   "scripts": {
+    "release": "npx --yes --package=alemonjs@2.1.154 alemonc publish --no-tag",
     "view": "npx lvy app.ts --jsxp",
     "build-fe": "node scripts/build-panel.mjs",
     "typecheck": "tsc --noEmit",
@@ -55,7 +56,7 @@
     "yaml": "^2.8.2"
   },
   "peerDependencies": {
-    "alemonjs": "^2.1.130"
+    "alemonjs": "^2.2.0"
   },
-  "gitHead": "b62bf73f18bd68ff1587b3e9d03bcb3d6b4f0794"
+  "gitHead": "877b0322abcd4575cb0b6a6c3684b87f3b7fae44"
 }

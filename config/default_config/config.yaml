@@ -140,10 +140,6 @@ verify:
   failKickText: "连续点错，已移出群聊，请重新申请入群。"
   remindText: "还有 {left} 秒，请依次点出：{answer}"
 
-# 网页面板的访问口令（留空则不校验）。面板地址：/apps/qq-group-admin/
-web:
-  token: ""
-
 # 对外接口（expose）：其它插件或 AI 可直接调用群管能力（读+写都默认开）
 # 不想给 AI/插件踢人禁言的权限时，把 writes 改成 false（面板里也有开关）
 expose:

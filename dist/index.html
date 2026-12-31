@@ -60,10 +60,6 @@
   .actions button:disabled { opacity: .6; cursor: default; }
   #msg { margin-left: 12px; font-size: 13px; }
   #msg.ok { color: var(--ok); } #msg.err { color: var(--err); }
-  #tokenBox {
-    display: none; background: #fff7ed; border: 1px solid #fdba74; border-radius: 12px;
-    padding: 16px 18px; margin-bottom: 14px;
-  }
   .stat { display: flex; gap: 18px; flex-wrap: wrap; }
   .stat span { color: var(--muted); font-size: 12px; }
   .stat b { color: var(--text); font-weight: 600; }
@@ -77,13 +73,6 @@
   </header>
   <p class="sub">改动保存后即时生效，不需要重启机器人。<span class="stat" id="stat"></span></p>
 
-  <div id="tokenBox">
-    <div class="row" style="margin: 0;">
-      <label>面板口令</label>
-      <input type="password" id="tokenInput" placeholder="config.yaml 里的 web.token" />
-      <button class="ghost" id="tokenBtn" style="border:1px solid var(--line);border-radius:8px;padding:7px 14px;cursor:pointer;">进入</button>
-    </div>
-  </div>
 
   <div id="panel" style="display:none">
     <div class="card">
@@ -261,11 +250,7 @@
     </div>
 
     <div class="card">
-      <h2>网页面板</h2>
-      <div class="row">
-        <label>访问口令</label><input type="text" data-f="web.token" placeholder="留空 = 不校验" />
-        <span class="hint">这个面板和 alemon 的接口一样暴露在 serverPort 端口上，机器人不在本机时建议设一个口令</span>
-      </div>
+      <h2>插件调用权限</h2>
       <div class="row">
         <label>expose 写接口</label>
         <label class="switch"><input type="checkbox" data-f="expose.writes" /><i></i></label>
@@ -280,28 +265,17 @@
   </div>
 </div>
 <script>
-  const TOKEN_KEY = 'qq-group-admin.panel-token'
-  let token = ''
-  const params = new URLSearchParams(location.search)
-  if (params.get('token')) {
-    token = params.get('token')
-    localStorage.setItem(TOKEN_KEY, token)
-    location.replace(location.pathname)
-  } else {
-    token = localStorage.getItem(TOKEN_KEY) || ''
-  }
-
   const $ = (sel) => document.querySelector(sel)
   const fields = [...document.querySelectorAll('[data-f]')]
   const val = (f) => fields.find((el) => el.dataset.f === f)
 
   function headers() {
-    const h = { 'Content-Type': 'application/json' }
-    if (token) h['x-panel-token'] = token
-    return h
+    return { 'Content-Type': 'application/json' }
   }
   async function api(path, options) {
     const res = await fetch(path, { headers: headers(), ...options })
+    if (res.status === 401) return { code: 401, message: '请返回框架控制台重新登录' }
+    if (res.status === 403) return { code: 403, message: '当前账号无权执行此操作' }
     const json = await res.json().catch(() => ({ code: res.status, message: '响应解析失败' }))
     return { status: res.status, ...json }
   }
@@ -355,13 +329,11 @@
     try {
       const res = await api('./api/status')
       if (res.status === 401 || res.code === 401) {
-        $('#tokenBox').style.display = 'block'
-        $('#tokenInput').focus()
+        $('#stat').textContent = '请返回框架控制台重新登录'
         return
       }
       if (res.code !== 200) {
-        $('#tokenBox').style.display = 'block'
-        $('#tokenInput').parentElement.querySelector('label').textContent = `加载失败：${res.message}`
+        $('#stat').textContent = `加载失败：${res.message}`
         return
       }
       data = res.data
@@ -379,13 +351,6 @@
     loadDenied()
   }
 
-  $('#tokenBtn').addEventListener('click', () => {
-    token = $('#tokenInput').value.trim()
-    localStorage.setItem(TOKEN_KEY, token)
-    boot()
-  })
-
-
   $('#save').addEventListener('click', async (event) => {
     const btn = event.target
     btn.disabled = true
@@ -396,7 +361,7 @@
         fill(res.data.config)
         setMsg(true, res.message)
       } else if (res.status === 401 || res.code === 401) {
-        setMsg(false, '口令不对，请刷新页面重新输入')
+        setMsg(false, '请返回框架控制台重新登录')
       } else {
         setMsg(false, `保存失败：${res.message}`)
       }
