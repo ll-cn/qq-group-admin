@@ -22,7 +22,7 @@ yarn install --frozen-lockfile
 yarn build
 ```
 
-源码更新后请重新构建，再重载插件。直接使用发布包可以跳过构建。插件从宿主获取 ALemonJS。React、JSXP 已列入运行依赖。主机需要有 JSXP 可用的 Chromium 浏览器，渲染失败时会改发文字并保留原生按钮。
+源码更新后请重新构建，再重载插件。直接使用发布包可以跳过构建。插件从宿主获取 ALemonJS。React、JSXP 已列入运行依赖。默认使用 Shotium，可安装 Chromium 作为备用浏览器，渲染失败时会改发文字并保留原生按钮。
 
 ```bash
 # 假设机器人根目录是 alemon（有 alemon.config.yaml 的那层）
@@ -289,7 +289,7 @@ if (provider) {
 - 禁言、成员移出、黑名单操作和审批使用结果卡。禁言校验会区分已提交和确认生效。解禁和解除拉黑的快捷按钮绑定原群与原成员，5 分钟内可用一次，操作时重新检查权限。
 - 设置变更后直接显示新状态。添加、删除和修改设置按钮会预填指令，参数由使用者补充后发送。
 - 运行 `yarn view` 可在本机 8080 端口预览 `/help`、`/panel`、`/group`、`/requests`、`/rank` 和 `/verification`。预览使用示例数据，原生键盘由 QQ 客户端绘制。
-- 卡片组件位于 `src/img/views/Card.tsx`。按钮布局和投递逻辑位于 `src/response/cards/`。`test/cards.test.mjs` 通过 JSXP 生成 PNG，用已安装的 QQ 适配器组装出站请求，上传和发消息接口在本地模拟。
+- 卡片组件位于 `src/img/views/Card.tsx`。按钮布局和投递逻辑位于 `src/response/cards/`。`test/cards.test.mjs` 通过 JSXP 生成 WebP，用已安装的 QQ 适配器组装出站请求，上传和发消息接口在本地模拟。
 
 ## 开发与回归
 
