@@ -22,6 +22,7 @@
     "./package": "./package.json"
   },
   "scripts": {
+    "release": "npx --yes --package=alemonjs@2.1.154 alemonc publish --no-tag",
     "view": "npx lvy app.ts --jsxp",
     "build": "lvy build && node scripts/build-panel.mjs",
     "build-fe": "node scripts/build-panel.mjs",
