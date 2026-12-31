@@ -1,6 +1,6 @@
 {
   "name": "qq-group-admin",
-  "version": "1.13.16",
+  "version": "1.13.17",
   "description": "QQ官方机器人群管",
   "license": "MIT",
   "type": "module",
@@ -58,5 +58,5 @@
   "peerDependencies": {
     "alemonjs": "^2.2.0"
   },
-  "gitHead": "877b0322abcd4575cb0b6a6c3684b87f3b7fae44"
+  "gitHead": "b7c9b2144e7095ec6add1e4e53ffa38d7092fbca"
 }
