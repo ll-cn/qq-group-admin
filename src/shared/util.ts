@@ -1,6 +1,6 @@
 import { logger } from 'alemonjs';
-// 首项用于对外展示，其余前缀仅用于兼容旧输入。
-export const COMMAND_PREFIXES = ['/', '#', '＃', '!', '！', '／'] as const;
+// 路由、参数解析和帮助面板共用半角斜杠。
+export const COMMAND_PREFIXES = ['/'] as const;
 export const COMMAND_PREFIX = new RegExp(`^[${COMMAND_PREFIXES.join('')}]`);
 
 /** 秒/分/时/天 单位换算表 */

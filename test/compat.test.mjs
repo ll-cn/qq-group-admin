@@ -78,7 +78,7 @@ test('v1.13.10 registration, both event scopes, every command and prefix', () =>
     );
     for (const word of canonical)
       for (const prefix of ['/', '', '#', '＃', '!', '！', '／']) {
-        assert.equal(router.match({ name: eventName, MessageText: prefix + word }).matchedPath, word);
+        assert.equal(router.match({ name: eventName, MessageText: prefix + word }).matchedPath, prefix === '/' ? word : undefined);
       }
   }
   assert.deepEqual(Object.keys(actions), baseline.actions);
@@ -94,7 +94,7 @@ test('slash-first command catalog and old button aliases remain compatible', asy
   assert.match(data.text, /\/群管禁言/);
   assert.match(data.text, /#序号/);
   assert.doesNotMatch(data.text, /#(?!序号)\p{Script=Han}/u);
-  for (const prefix of [...data.prefixes, '']) {
+  for (const prefix of data.prefixes) {
     assert.equal(normalizeCommandText(prefix + '禁言#3 2d', baseline.commands), prefix + '禁言 #3 2d');
     await send(prefix + '群管帮助 文字');
     assert.ok(calls.at(-1).args.includes('/群管帮助'));
@@ -104,13 +104,13 @@ test('slash-first command catalog and old button aliases remain compatible', asy
 });
 test('compact arguments, other apps, silent member variants and notice templates', () => {
   for (const [input, output] of [
-    ['#禁言5s', '#禁言 5s'],
+    ['/禁言5s', '/禁言 5s'],
     ['同意2', '同意 2'],
-    ['#同意结文 525', '#同意结文 525'],
-    ['#禁言状态', '#禁言状态']
+    ['/同意结文 525', '/同意结文 525'],
+    ['/禁言状态', '/禁言状态']
   ])
     assert.equal(normalizeCommandText(input, baseline.commands), output);
-  assert.equal(router.match({ name: event.name, MessageText: '#同意结文 525' }).matched, false);
+  assert.equal(router.match({ name: event.name, MessageText: '/同意结文 525' }).matched, false);
   assert.deepEqual(parseSilentArgs('清理从未发言的人'), { days: null });
   assert.deepEqual(parseSilentArgs('查看7天未发言'), { days: 7 });
   assert.equal(renderTemplate(['{name}', '资料 {qa}'], { name: '甲' }), '甲');
@@ -166,19 +166,19 @@ test('all five panel endpoints, token check and pass-through', async () => {
   }
   assert.equal(groups.getGroup('p').verify.enabled, true);
   assert.equal(config.getConfig().defaultMuteSeconds, 200);
-  assert.deepEqual(config.getConfig().command, { legacyAliases: false, allowBareLegacy: true });
+  assert.deepEqual(config.getConfig().command, { legacyAliases: false });
   config.saveConfig({ command: { legacyAliases: true, allowBareLegacy: false } });
   assert.equal(await api({ path: '/other' }, () => 42), 42);
 });
 test('middleware dispatch, authorization, replay suppression, passthrough', async () => {
-  await send('#禁言 ' + user + ' 2m', { UserId: 'ordinary', Role: 'member' });
-  await send('#禁言 ' + user + ' 2m', { value: { timestamp: Date.now() - 600000 } });
-  await send('#同意结文 525');
+  await send('/禁言 ' + user + ' 2m', { UserId: 'ordinary', Role: 'member' });
+  await send('/禁言 ' + user + ' 2m', { value: { timestamp: Date.now() - 600000 } });
+  await send('/同意结文 525');
   assert.equal(
     calls.some(c => c.method === 'mute'),
     false
   );
-  await send('#禁言 ' + user + ' 2m');
+  await send('/禁言 ' + user + ' 2m');
   assert.deepEqual(
     calls.filter(c => c.method === 'mute').map(c => c.args),
     [{ userId: user, duration: 120, guildId: 'g' }]
@@ -261,18 +261,18 @@ test('cleanup previews, cancellation and confirmation respect protected and rece
       JoinedAt: Date.now()
     }))
   };
-  await send('#查看从未发言的人', ev);
-  await send('#清理从未发言的人', ev);
-  await send('#取消清理', ev);
-  await send('#确认清理', ev);
+  await send('/查看从未发言的人', ev);
+  await send('/清理从未发言的人', ev);
+  await send('/取消清理', ev);
+  await send('/确认清理', ev);
   assert.equal(
     calls.some(c => c.method === 'kickMany'),
     false
   );
-  await send('#清理从未发言的人', ev);
+  await send('/清理从未发言的人', ev);
   speak.rememberSpeak('clean', 'active');
-  await send('#确认清理', ev);
-  await send('#确认清理', ev);
+  await send('/确认清理', ev);
+  await send('/确认清理', ev);
   assert.deepEqual(
     calls.filter(c => c.method === 'kickMany').map(c => c.args.userIds),
     [['silent']]
@@ -306,7 +306,7 @@ test('every command reaches its handler with the expected platform action or a r
   for (const word of baseline.commands) {
     const arg = targets.includes(word) ? ' ' + user : word === '群管帮助' || word === '群管' ? ' 文字' : '';
     for (const name of new Set([word, canonical[baseline.commands.indexOf(word)]])) {
-      await send('#' + name + arg, { GuildId: 'smoke', IsMaster: true, items: [{ UserId: user, Role: 'member' }] });
+      await send('/' + name + arg, { GuildId: 'smoke', IsMaster: true, items: [{ UserId: user, Role: 'member' }] });
       if (word === '发言榜' && errors.length) assert.match(errors.shift(), /加载 jsxp 失败/);
       assert.deepEqual(errors, [], word);
       assert.ok(
@@ -347,10 +347,10 @@ test('QQ permission denial and empty payloads fall back to cached names and unkn
     { code: 11253, message: 'no permission' },
     { code: 2000, data: null }
   ]) {
-    await send('#查昵称 ' + user, { GuildId, responses: { info } });
+    await send('/查昵称 ' + user, { GuildId, responses: { info } });
     assert.match(calls.at(-1).args, /旧昵称/);
   }
-  await send('#群信息', { GuildId, responses: { groupInfo: { code: 2000, data: null } } });
+  await send('/群信息', { GuildId, responses: { groupInfo: { code: 2000, data: null } } });
   assert.match(calls.at(-1).args, /群名：未知/);
 });
 test('existing adapter fields in blacklists and member info', async () => {
@@ -358,7 +358,7 @@ test('existing adapter fields in blacklists and member info', async () => {
     blacklist: { code: 2000, data: { Items: [{ userId: user, userName: '甲', isBot: true }] } },
     info: { code: 2000, data: { userName: '乙', role: 'admin' } }
   };
-  await send('#查昵称 ' + user, { responses });
+  await send('/查昵称 ' + user, { responses });
   assert.match(calls.at(-1).args, /乙.*管理员/);
   const list = await events.run({ ...event, responses }, () => actions.ban_list.handler({}));
   assert.deepEqual(list.data.users, [{ userId: user, userName: '甲', isBot: true }]);
@@ -425,7 +425,7 @@ test('optional verification mutes never replace or release unrelated restriction
   );
   await verify.releaseVerification(ev.GuildId, user);
   await events.run(ev, () => verify.startVerify(ev));
-  await send('#绕过验证 ' + user, { GuildId: ev.GuildId, responses: existing });
+  await send('/绕过验证 ' + user, { GuildId: ev.GuildId, responses: existing });
   assert.equal(
     calls.some(c => c.method === 'mute'),
     false
@@ -456,9 +456,9 @@ test('cleanup matches the preview period, protects owners, rechecks members and 
       JoinedAt: now - (UserId === 'recent' ? 1 : 30) * day
     }))
   };
-  await send('#清理7天未发言的人', ev);
-  await send('#确认清理30天未发言的人', ev);
-  await send('#确认清理其他插件', ev);
+  await send('/清理7天未发言的人', ev);
+  await send('/确认清理30天未发言的人', ev);
+  await send('/确认清理其他插件', ev);
   assert.equal(
     calls.some(c => c.method === 'kickMany'),
     false
@@ -467,7 +467,7 @@ test('cleanup matches the preview period, protects owners, rechecks members and 
   ev.items = ev.items.filter(x => x.UserId !== 'left');
   ev.items.find(x => x.UserId === 'promoted').Role = 'admin';
   ev.items.push({ UserId: 'new', JoinedAt: now - 20 * day });
-  await send('#确认清理7天未发言的人', ev);
+  await send('/确认清理7天未发言的人', ev);
   assert.deepEqual(
     calls.filter(c => c.method === 'kickMany').map(c => c.args.userIds),
     [['old']]
@@ -499,13 +499,13 @@ test('compact approvals, buttons and concurrent decisions preserve the displayed
   config.saveConfig({ joinRequest: { approval: 'admin' } });
   const GuildId = 'index';
   const Items = [1, 2, 3, 4].map(n => ({ id: 'r' + n, userId: 'u' + n, userName: '申请' + n }));
-  await send('#入群申请', { GuildId, responses: { requests: { code: 2000, data: { Items } } } });
-  await send('#同意1', { GuildId });
-  await send('#同意1', { GuildId });
-  await send('#拒绝2 原因', { GuildId });
+  await send('/入群申请', { GuildId, responses: { requests: { code: 2000, data: { Items } } } });
+  await send('/同意1', { GuildId });
+  await send('/同意1', { GuildId });
+  await send('/拒绝2 原因', { GuildId });
   await send('join_ok:r3:u3', { name: 'interaction.create', GuildId });
-  await send('#拒绝3', { GuildId });
-  await Promise.all([send('#同意4', { GuildId }), send('#同意4', { GuildId })]);
+  await send('/拒绝3', { GuildId });
+  await Promise.all([send('/同意4', { GuildId }), send('/同意4', { GuildId })]);
   const requests = calls.filter(c => c.method === 'decide').map(c => c.args);
   assert.deepEqual(
     requests.map(x => [x.requestId, x.approve]),
@@ -532,7 +532,7 @@ test('role notices revoke cached privileges even without member APIs and replaye
     _tag: 'GROUP_MEMBER_ROLE_CHANGE',
     value: { member_openid: UserId, member_role: 'member' }
   });
-  await send('#群管面板', { ...ev, Role: 'owner', value: { timestamp: Date.now() - 600000 } });
+  await send('/群管面板', { ...ev, Role: 'owner', value: { timestamp: Date.now() - 600000 } });
   assert.equal(roles.lookupRole(GuildId, UserId), 'member');
   await send('全员禁言', { ...ev, name: 'interaction.create' });
   await send('join_ok:old:applicant', { ...ev, name: 'interaction.create' });
@@ -544,10 +544,10 @@ test('role notices revoke cached privileges even without member APIs and replaye
 test('legacy names are opt-in for bare text and never leak into downstream messages', async t => {
   const command = config.getConfig().command;
   t.after(() => config.saveConfig({ command }));
-  assert.deepEqual(command, { legacyAliases: true, allowBareLegacy: false });
+  assert.deepEqual(command, { legacyAliases: true });
   for (const text of ['同意', '拒绝', '撤回', '确认清理', '取消清理', '/同意结文 525']) await send(text);
   assert.deepEqual(calls, []);
-  for (const text of ['/撤回', '#撤回', '＃撤回', '!撤回', '！撤回', '／撤回']) {
+  for (const text of ['/撤回']) {
     const ev = await send(text);
     assert.equal(ev.MessageText, text);
     assert.ok(
@@ -557,7 +557,7 @@ test('legacy names are opt-in for bare text and never leak into downstream messa
     calls.length = 0;
   }
   config.saveConfig({ command: { legacyAliases: false, allowBareLegacy: true } });
-  for (const text of ['撤回', '/撤回', '#同意2', '/确认清理', '/取消清理']) await send(text);
+  for (const text of ['撤回', '/撤回', '/同意2', '/确认清理', '/取消清理']) await send(text);
   assert.deepEqual(calls, []);
   await send('/群管撤回', { Role: 'member', UserId: 'ordinary' });
   assert.ok(!calls.some(c => c.method === 'recall'));
@@ -568,8 +568,8 @@ test('legacy names are opt-in for bare text and never leak into downstream messa
   assert.ok(calls.some(c => c.method === 'send'));
   calls.length = 0;
   config.saveConfig({ command: { legacyAliases: true, allowBareLegacy: true } });
-  await send('撤回');
-  assert.ok(calls.some(c => c.method === 'recall'));
+  for (const text of ['撤回', '#撤回', '＃撤回', '!撤回', '！撤回', '／撤回', '群管确认清理', '群管撤回']) await send(text);
+  assert.deepEqual(calls, []);
 });
 
 test('every command appears in the published help and manual, including the short help alias', async () => {
@@ -631,7 +631,7 @@ test('all legacy names honor the two switches and old panel callbacks still chec
 test('leading mention, compact arguments and cleanup follow the same prefix rules without changing downstream text', async t => {
   const command = config.getConfig().command;
   t.after(() => config.saveConfig({ command }));
-  for (const text of ['@机器人 /群管撤回', '＠机器人／撤回', '@机器人 #撤回']) {
+  for (const text of ['@机器人 /群管撤回', '＠机器人/撤回', '@机器人 /撤回']) {
     const route = Object.freeze({ text });
     const ev = await send(text, { __route: route });
     assert.equal(ev.__route, route);
@@ -706,11 +706,11 @@ test('upgrade original greetings and populate missing YAML switches without modi
     'config/config.yaml',
     'command: {legacyAliases: false} # 保留注释\nwelcome:\n  text: "欢迎 {user} 加入本群，可以发 /帮助 查看机器人功能"\nverify:\n  successText: "验证通过，欢迎 {user} 加入本群，可以发 /帮助 查看机器人功能"\n'
   );
-  assert.deepEqual(config.getConfig().command, { legacyAliases: false, allowBareLegacy: false });
+  assert.deepEqual(config.getConfig().command, { legacyAliases: false });
   const saved = readFileSync(config.CONFIG_FILE, 'utf8');
   assert.equal(saved.match(/\/群管帮助/g)?.length, 2);
   assert.match(saved, /保留注释/);
-  assert.match(saved, /allowBareLegacy: false/);
+  assert.doesNotMatch(saved, /allowBareLegacy:/);
   config.clearConfigCache();
   fixture('config/config.yaml', 'welcome: {text: "定制 /帮助"}\nverify: {successText: "定制验证 /帮助"}\n');
   assert.equal(config.getConfig().welcome.text, '定制 /帮助');

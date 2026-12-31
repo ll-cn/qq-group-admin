@@ -5,7 +5,7 @@ export const OLD_VERIFY_TEXTS = ['验证通过，欢迎 {user} 加入本群。',
 /** 进程级默认配置（与 DEFAULT_YAML 保持同结构） */
 export const DEFAULTS = {
   configVersion: 1,
-  command: { legacyAliases: true, allowBareLegacy: false },
+  command: { legacyAliases: true },
   defaultMuteSeconds: 600,
   maxMuteSeconds: 2592000,
   verifyAfterMute: true,
@@ -86,8 +86,7 @@ export function normalize(raw): AdminConfig {
   base.configVersion = positive(base.configVersion, 1);
   base.maxMuteSeconds = Math.max(60, Math.min(positive(base.maxMuteSeconds, 2592000), 2592000));
   base.command = {
-    legacyAliases: base.command?.legacyAliases !== false,
-    allowBareLegacy: base.command?.allowBareLegacy === true
+    legacyAliases: base.command?.legacyAliases !== false
   };
   base.defaultMuteSeconds = Math.min(positive(base.defaultMuteSeconds, 600), base.maxMuteSeconds);
   base.verifyAfterMute = base.verifyAfterMute !== false;

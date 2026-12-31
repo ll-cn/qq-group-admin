@@ -56,7 +56,7 @@ function persist(doc: ReturnType<typeof readDocument>) {
 
 export function acceptsLegacy(prefixed: boolean) {
   const { command } = getConfig();
-  return command.legacyAliases && (prefixed || command.allowBareLegacy);
+  return command.legacyAliases && prefixed;
 }
 
 export function getConfig(): AdminConfig {

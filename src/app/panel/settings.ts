@@ -28,7 +28,6 @@ const NUMBER_FIELDS: [string, number][] = [
 
 const BOOL_FIELDS = [
   'command.legacyAliases',
-  'command.allowBareLegacy',
   'verifyAfterMute',
   'auto.enabled',
   'joinRequest.notify',

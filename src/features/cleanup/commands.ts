@@ -210,6 +210,7 @@ export async function cancelClean(snapshot?: unknown) {
 /** 中间件入口：匹配未发言相关命令返回 true（已处理），否则 false 交回路由 */
 export async function maybeSilentCommand(event) {
   const raw = commandClause(event?.MessageText);
+  if (!COMMAND_PREFIX.test(raw)) return false;
   let stripped = raw.replace(COMMAND_PREFIX, '').trimStart();
   if (/^群管(?:确认|取消)清理/.test(stripped)) stripped = stripped.slice(2);
   else if (/^(?:确认|取消)清理/.test(stripped) && !acceptsLegacy(COMMAND_PREFIX.test(raw))) return false;
