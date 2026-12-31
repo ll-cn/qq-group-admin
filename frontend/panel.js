@@ -81,7 +81,6 @@
     const cfg = await api('./api/config')
     if (cfg.code === 200) fill(cfg.data.config)
     else setMsg(false, `配置读取失败：${cfg.message}`)
-    loadDenied()
   }
 
   $('#save').addEventListener('click', async (event) => {
