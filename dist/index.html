@@ -8,15 +8,15 @@
 /* Console workbench palette */
 :root {
   color-scheme: light;
-  --wc-page: #f8f8f6;
+  --wc-page: #f6f8fb;
   --wc-card: #ffffff;
-  --wc-rail: #e9e7e2;
-  --wc-field: #f6f5f2;
-  --wc-hover: #d8d5ce;
-  --wc-ink: #27231e;
-  --wc-dim: #665e51;
-  --wc-accent: #8e4b13;
-  --wc-active: #f8ecde;
+  --wc-rail: #e5e9ef;
+  --wc-field: #f5f7fa;
+  --wc-hover: #e7edf5;
+  --wc-ink: #202a39;
+  --wc-dim: #5d697b;
+  --wc-accent: #2268cd;
+  --wc-active: color-mix(in srgb,#2268cd 11%,white);
   --wc-on: #fff;
   --wc-good: #2c7a4b;
   --wc-ok: #edf7f0;
@@ -26,16 +26,16 @@
 }
 :root.dark, :root[data-theme='dark'] {
   color-scheme: dark;
-  --wc-page: #191917;
-  --wc-card: #232321;
-  --wc-rail: #363632;
-  --wc-field: #373128;
-  --wc-hover: #4a4033;
-  --wc-ink: #f3ede1;
-  --wc-dim: #b4a795;
-  --wc-accent: #edb77e;
-  --wc-active: #463325;
-  --wc-on: #2d2015;
+  --wc-page: #131923;
+  --wc-card: #1c2531;
+  --wc-rail: #374455;
+  --wc-field: #273343;
+  --wc-hover: #334760;
+  --wc-ink: #e8eff7;
+  --wc-dim: #afbdce;
+  --wc-accent: #91baff;
+  --wc-active: #223c61;
+  --wc-on: #112030;
   --wc-good: #7cc99b;
   --wc-ok: #16271c;
   --wc-bad: #e89487;
@@ -45,16 +45,16 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]):not(.light) {
   color-scheme: dark;
-  --wc-page: #191917;
-  --wc-card: #232321;
-  --wc-rail: #363632;
-  --wc-field: #373128;
-  --wc-hover: #4a4033;
-  --wc-ink: #f3ede1;
-  --wc-dim: #b4a795;
-  --wc-accent: #edb77e;
-  --wc-active: #463325;
-  --wc-on: #2d2015;
+  --wc-page: #131923;
+  --wc-card: #1c2531;
+  --wc-rail: #374455;
+  --wc-field: #273343;
+  --wc-hover: #334760;
+  --wc-ink: #e8eff7;
+  --wc-dim: #afbdce;
+  --wc-accent: #91baff;
+  --wc-active: #223c61;
+  --wc-on: #112030;
   --wc-good: #7cc99b;
   --wc-ok: #16271c;
   --wc-bad: #e89487;
@@ -140,19 +140,46 @@ input { accent-color: var(--wc-accent); }
     header { flex-wrap: wrap; }
     .card :is(input, select, textarea) { min-width: 0; max-width: 100%; }
   }
+
+body {margin:0;padding:0}
+.desk-brand {padding:14px 24px;background:linear-gradient(110deg,#2268cd,color-mix(in srgb,#2268cd 76%,white));color:white;font:600 15px system-ui}
+.wrap {max-width:1190px;box-sizing:border-box;padding:28px 32px 60px 278px;margin:auto;position:relative}
+.wrap h1 {font-size:21px}
+.desk-nav {position:sticky;top:22px;float:left;margin-left:-252px;width:214px;display:grid;gap:5px}
+.desk-nav a {display:flex;gap:11px;align-items:center;color:var(--wc-ink);font-size:14px;text-decoration:none;padding:13px;border-radius:9px}
+.desk-nav a:before {content:'';width:7px;height:7px;border:1.5px solid currentColor;border-radius:3px}
+.desk-nav a:hover,.desk-nav a[aria-current] {color:var(--wc-accent);background:var(--wc-active);font-weight:600}
+.wrap .card {padding:22px;border-radius:14px;box-shadow:none;margin-bottom:18px}
+.wrap .card h2 {font-size:16px;margin-bottom:12px}
+.wrap .card:target {border-color:var(--wc-accent)}
+[id^=section-] {scroll-margin-top:24px}
+.wrap .row {min-width:0}
+.wrap input:not([type=checkbox]),.wrap select,.wrap textarea {max-width:100%;min-width:0;box-sizing:border-box}
+@media(max-width:800px){
+.wrap {padding:16px 12px 44px}.desk-nav {margin:0 0 14px;display:flex;float:none;width:100%;overflow:auto;top:0;z-index:4;background:var(--wc-page);padding:5px 0}
+.desk-nav a {flex:none;padding:10px}.wrap .card {padding:14px}[id^=section-]{scroll-margin-top:62px}
+}
+
+#sample{margin-top:16px;border-radius:12px;background:var(--wc-field);padding:16px}
+#sample p{white-space:pre-wrap;overflow-wrap:anywhere}
+#sample div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#sample span{background:var(--wc-card);border-radius:6px;text-align:center;padding:8px;color:var(--wc-accent)}
+#discard{background:var(--wc-field);color:var(--wc-ink)}
+.actions{flex-wrap:wrap}
 </style>
 </head>
 <body>
+<div class="desk-brand">官方群管　 /　规则配置中心</div>
 <div class="wrap">
   <header>
-    <h1>官方群管 · 配置面板</h1>
+    <h1>群管理设置</h1>
     <span class="ver" id="ver"></span>
   </header>
   <p class="sub">改动保存后即时生效，不需要重启机器人。<span class="stat" id="stat"></span></p>
 
 
-  <div id="panel" style="display:none">
-    <div class="card">
+  <div id="panel" style="display:none"><nav class="desk-nav" aria-label="设置分类"><a href="#section-0">旧指令兼容</a><a href="#section-1">禁言与成员</a><a href="#section-2">自动群管</a><a href="#section-3">入群申请</a><a href="#section-4">欢迎与退群</a><a href="#section-5">进群验证</a><a href="#section-6">插件调用权限</a></nav>
+    <div class="card" id="section-0">
       <h2>旧指令兼容</h2>
       <p class="desc">所有指令必须以半角 / 开头。推荐使用 /群管禁言、/群管同意 等完整指令。下方设置不影响完整指令和历史回调按钮。</p>
       <div class="row">
@@ -162,7 +189,7 @@ input { accent-color: var(--wc-accent); }
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="section-1">
       <h2>禁言与成员</h2>
       <div class="row">
         <label>默认禁言时长（秒）</label><input type="number" data-f="defaultMuteSeconds" min="0" />
@@ -184,7 +211,7 @@ input { accent-color: var(--wc-accent); }
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="section-2">
       <h2>自动群管（各群初始默认值）</h2>
       <p class="desc">每个群可用「/群管开关」单独开关；管理员发言永远豁免</p>
       <div class="row">
@@ -211,7 +238,7 @@ input { accent-color: var(--wc-accent); }
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="section-3">
       <h2>入群申请</h2>
       <p class="desc">机器人必须是群管理员，官方才会推送申请事件</p>
       <div class="row">
@@ -236,7 +263,7 @@ input { accent-color: var(--wc-accent); }
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="section-4">
       <h2>入群欢迎 / 退群通知</h2>
       <p class="desc">打开即接管：云崽自带的「进群退群通知」不会再发，避免重复</p>
       <div class="row">
@@ -258,7 +285,7 @@ input { accent-color: var(--wc-accent); }
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="section-5">
       <h2>进群验证</h2>
       <p class="desc">新人入群后要在限定时间内点出指定字符，否则移出。默认关闭；也可以单群开启「/群管开启验证」</p>
       <div class="row">
@@ -324,9 +351,10 @@ input { accent-color: var(--wc-accent); }
         <label>最后提醒文案</label>
         <input type="text" data-f="verify.remindText" style="width:100%" />
       </div>
+      <aside id="sample"><strong>验证消息示例</strong><p></p><div></div></aside>
     </div>
 
-    <div class="card">
+    <div class="card" id="section-6">
       <h2>插件调用权限</h2>
       <div class="row">
         <label>expose 写接口</label>
@@ -336,8 +364,9 @@ input { accent-color: var(--wc-accent); }
     </div>
 
     <div class="actions">
+      <button id="discard" disabled>取消修改</button>
       <button id="save">保存配置</button>
-      <span id="msg"></span>
+      <span id="msg" role="status"></span>
     </div>
   </div>
 </div>
@@ -357,7 +386,26 @@ input { accent-color: var(--wc-accent); }
     return { status: res.status, ...json }
   }
 
+  let baseline
+  function preview() {
+    const number = (name, fallback, min, max) => Math.max(min, Math.min(max, Number(val('verify.' + name).value) || fallback))
+    const symbols = { lower: 'abcdefghijkm', upper: 'ABCDEFGHJKLM', digit: '1234567890', cn: '天地玄黄宇宙洪荒日月盈昃' }
+    const sets = fields.filter(el => el.dataset.f === 'verify.choiceSets' && el.checked).map(el => symbols[el.dataset.list])
+    const choices = Array.from({ length: number('choiceCount', 9, 4, 12) }, (_, i) => {
+      const pool = sets[i % sets.length] || symbols.lower
+      return pool[Math.floor(i / (sets.length || 1)) % pool.length]
+    })
+    const values = { user: '新成员', group: '示例群', time: number('timeout', 300, 30, 3600), answer: choices.slice(0, number('choiceTargets', 2, 1, 3)).join('、'), title: '入群验证' }
+    $('#sample p').textContent = (val('verify.choicePrompt').value || '请在 {time} 秒内依次选择 {answer}').replace(/[{](user|group|time|answer|title)[}]/g, (_, key) => values[key])
+    $('#sample div').replaceChildren(...choices.map(text => {
+      const item = document.createElement('span')
+      item.textContent = text
+      return item
+    }))
+  }
+
   function fill(config) {
+    baseline = config
     for (const el of fields) {
       const keys = el.dataset.f.split('.')
       let v = config
@@ -370,7 +418,20 @@ input { accent-color: var(--wc-accent); }
         el.value = v === undefined || v === null ? '' : Array.isArray(v) ? v.join('\n') : String(v)
       }
     }
+    preview()
+    $('#discard').disabled = true
   }
+
+  $('#panel').addEventListener('input', () => {
+    if (!baseline) return
+    $('#discard').disabled = false
+    setMsg(true, '有未保存的修改')
+    preview()
+  })
+  $('#discard').addEventListener('click', () => {
+    fill(baseline)
+    setMsg(true, '已恢复上次保存的配置')
+  })
 
   function collect() {
     const body = {}
@@ -423,13 +484,21 @@ input { accent-color: var(--wc-accent); }
     $('#ver').textContent = `v${data.version} · ${data.plugin}`
     $('#stat').innerHTML = `已配置群 <b>${data.groups}</b> 个 · 已记昵称 <b>${data.nicknames}</b> 条 · 验证中 <b>${data.verifying ?? 0}</b> 人`
     const cfg = await api('./api/config')
-    if (cfg.code === 200) fill(cfg.data.config)
+    if (cfg.code === 200) {
+      fill(cfg.data.config)
+      $('#save').disabled = false
+    }
     else setMsg(false, `配置读取失败：${cfg.message}`)
   }
 
   $('#save').addEventListener('click', async (event) => {
     const btn = event.target
+    const invalid = fields.find(el => !el.checkValidity())
+    if (invalid) return invalid.reportValidity()
     btn.disabled = true
+    const disabled = fields.map(el => el.disabled)
+    fields.forEach(el => { el.disabled = true })
+    $('#discard').disabled = true
     setMsg(true, '保存中…')
     try {
       const res = await api('./api/config', { method: 'POST', body: JSON.stringify(collect()) })
@@ -444,11 +513,43 @@ input { accent-color: var(--wc-accent); }
     } catch (err) {
       setMsg(false, `保存失败：${err.message}`)
     } finally {
+      fields.forEach((el, index) => { el.disabled = disabled[index] })
       btn.disabled = false
+      $('#discard').disabled = $('#msg').className !== 'err'
     }
   })
 
-  boot()
+  $('#save').disabled = true
+  boot().catch(err => setMsg(false, '配置读取失败，请刷新重试：' + err.message))
+
+{
+  const links = Array.from(document.querySelectorAll('.desk-nav a'))
+  const sections = links.map(link => document.getElementById(link.hash.slice(1)))
+  function syncNavigation() {
+    const top = window.innerWidth <= 800 ? 70 : 36
+    let index = 0
+    sections.forEach((section, i) => {
+      if (section.getBoundingClientRect().top <= top) index = i
+    })
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+      const selected = links.findIndex(link => link.hash === location.hash)
+      index = selected >= 0 && sections[selected].getBoundingClientRect().top >= 0 ? selected : links.length - 1
+    }
+    links.forEach((link, i) => {
+      if (i !== index) link.removeAttribute('aria-current')
+      else if (!link.hasAttribute('aria-current')) {
+        link.setAttribute('aria-current', 'location')
+        const nav = link.parentElement
+        if (nav.scrollWidth > nav.clientWidth) nav.scrollLeft = link.offsetLeft - 12
+      }
+    })
+  }
+  window.addEventListener('scroll', syncNavigation, { passive: true })
+  window.addEventListener('hashchange', syncNavigation)
+  window.addEventListener('resize', syncNavigation)
+  window.addEventListener('load', syncNavigation)
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(syncNavigation).observe(document.body)
+}
 </script>
 </body>
 </html>
